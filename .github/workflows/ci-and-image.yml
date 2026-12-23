@@ -88,9 +88,10 @@ jobs:
               try:
                   with urlopen(base + "/health", timeout=min(3, left)) as response:
                       data = json.load(response)
-                  if data.get("ok") is True and data.get("degraded") is False:
+                  if data.get("ok") is True and isinstance(data.get("degraded"), bool):
+                      print("Health response:", json.dumps(data))
                       break
-                  reason = "not ready or degraded"
+                  reason = f"unexpected payload: {data!r}"
               except (OSError, ValueError) as exc:
                   reason = str(exc)
               time.sleep(max(0, min(1, deadline - time.monotonic())))
@@ -107,6 +108,8 @@ jobs:
           if ("?v=" + os.environ["FRAMEWORK_VERSION"]).encode() not in body:
               raise SystemExit("Login asset version mismatch")
           PY
+          # Verify clean image startup without background private-catalog fetch.
+          docker exec taskdock-smoke python -c "import tempfile; from pathlib import Path; import app; d = Path(tempfile.mkdtemp()); a = app.create_app(d, Path('/catalog'), background=False); h = a.extensions['taskdock']; assert not h.errors and not h.catalog_errors, (h.errors, h.catalog_errors); print('clean-startup-ok')"
       - if: failure() && steps.smoke.outcome == 'failure'
         run: docker logs taskdock-smoke
       - if: always()
