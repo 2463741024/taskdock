@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>服务监控 · TaskDock</title>
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='monitor.css', v=asset_version) }}">
+  <script defer src="/static/plugin-ui.js?v={{ asset_version }}"></script>
+  <script defer src="/static/request.js?v={{ asset_version }}"></script>
+  <script defer src="{{ url_for('static', filename='monitor.js', v=asset_version) }}"></script>
+</head>
+<body>
+  <header><h1>服务监控</h1></header>
+  <main class="monitor-layout">
+    <section>
+      <h2>监控设置</h2>
+      <form id="settings">
+        <label>监控目标 <select name="url" required></select></label>
+        <label>检查间隔（分钟） <input name="interval" type="number" min="5" max="10080" required></label>
+        <label>TLS 证书到期预警（天） <input name="warning_days" type="number" min="1" max="90" required></label>
+        <label><input name="enabled" type="checkbox"> 自动检查</label>
+        <label><input name="email" type="checkbox"> 状态变更时发送邮件</label>
+        <button type="submit">保存</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+    <section>
+      <h2>目标列表</h2>
+      <div class="table"><table>
+        <thead><tr><th class="target-column">监控目标</th><th>状态</th><th>下次检查</th><th>操作</th></tr></thead>
+        <tbody id="targets"></tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>最近检查</h2>
+      <div class="table"><table>
+        <thead><tr><th>检查时间</th><th class="target-column">监控目标</th><th>状态</th><th>HTTP 状态码</th><th>TLS 证书到期时间</th><th>邮件通知</th></tr></thead>
+        <tbody id="history"></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

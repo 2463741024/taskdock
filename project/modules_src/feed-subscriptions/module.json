@@ -1,0 +1,5 @@
+{
+  "id": "feed-subscriptions", "version": "1.0.10", "title": "订阅与关键词", "api": 1,
+  "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。",
+  "framework": {"min": "2.8.1"}, "requires": [], "icon": "puzzle"
+}

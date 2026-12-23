@@ -1,0 +1,189 @@
+:root {
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  color-scheme: light;
+  --bg: #f8f9fb;
+  --surface: #fff;
+  --sidebar: #f7f8fa;
+  --soft: #f5f6f8;
+  --soft-hover: #e9edf3;
+  --text: #262a31;
+  --muted: #5c6470;
+  --line: #e7e9ee;
+  --field-bg: #f7f8fa;
+  --field-line: #858a92;
+  --field-hover: #69717c;
+  --accent: #2867d8;
+  --primary-bg: #245fca;
+  --primary-hover: #1d50ad;
+  --primary-text: #fff;
+  --selected: #edf3ff;
+  --error: #b43838;
+  --warning: #956000;
+  --warning-bg: #fff4db;
+  --green: #217955;
+  --shadow: 0 12px 40px #18233618;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #131314;
+  --surface: #1e1f20;
+  --sidebar: #1e1f20;
+  --soft: #282a2c;
+  --soft-hover: #333537;
+  --text: #e3e3e3;
+  --muted: #9aa0a6;
+  --line: #2f3133;
+  --field-bg: #242628;
+  --field-line: #3c4043;
+  --field-hover: #5f6368;
+  --accent: #a8c7fa;
+  --primary-bg: #a8c7fa;
+  --primary-hover: #c2d9ff;
+  --primary-text: #062e6f;
+  --selected: #1f334d;
+  --error: #f19696;
+  --warning: #edbf68;
+  --warning-bg: #382d1c;
+  --green: #78c9a5;
+  --shadow: 0 12px 40px #0005;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --bg: #131314;
+    --surface: #1e1f20;
+    --sidebar: #1e1f20;
+    --soft: #282a2c;
+    --soft-hover: #333537;
+    --text: #e3e3e3;
+    --muted: #9aa0a6;
+    --line: #2f3133;
+    --field-bg: #242628;
+    --field-line: #3c4043;
+    --field-hover: #5f6368;
+    --accent: #a8c7fa;
+    --primary-bg: #a8c7fa;
+    --primary-hover: #c2d9ff;
+    --primary-text: #062e6f;
+    --selected: #1f334d;
+    --error: #f19696;
+    --warning: #edbf68;
+    --warning-bg: #382d1c;
+    --green: #78c9a5;
+    --shadow: 0 12px 40px #0005;
+  }
+}
+* { box-sizing: border-box; letter-spacing: 0; }
+body { margin: 0; background: var(--bg); color: var(--text); }
+[hidden] { display: none !important; }
+@property --scrollbar-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+@media (forced-colors: none) {
+  .taskdock-scrollbar {
+    --scrollbar-ink: transparent;
+    --scrollbar-thumb: color-mix(in srgb, var(--text) 26%, transparent);
+    transition: --scrollbar-ink 280ms ease;
+  }
+  .taskdock-scrollbar.scroll-active {
+    --scrollbar-ink: var(--scrollbar-thumb);
+    transition-duration: 160ms;
+  }
+  .taskdock-scrollbar::-webkit-scrollbar { width: 7px; height: 7px; }
+  .taskdock-scrollbar::-webkit-scrollbar,
+  .taskdock-scrollbar::-webkit-scrollbar-track,
+  .taskdock-scrollbar::-webkit-scrollbar-track-piece,
+  .taskdock-scrollbar::-webkit-scrollbar-corner {
+    background: transparent;
+    border: 0;
+  }
+  .taskdock-scrollbar::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+  .taskdock-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-ink);
+    border: 0;
+    border-radius: 999px;
+  }
+  .taskdock-scrollbar::-webkit-scrollbar-thumb:hover,
+  .taskdock-scrollbar::-webkit-scrollbar-thumb:active {
+    background-color: var(--scrollbar-thumb);
+  }
+  @supports selector(::-webkit-scrollbar) {
+    /* A non-auto scrollbar-color takes precedence over WebKit scrollbar styling. */
+    .taskdock-scrollbar { scrollbar-color: auto; }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .taskdock-scrollbar { scrollbar-width: thin; scrollbar-color: var(--scrollbar-ink) transparent; }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taskdock-scrollbar,
+  .taskdock-scrollbar.scroll-active { transition: none; }
+}
+button, input, select, textarea { font: inherit; }
+button, a.action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 11px;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  text-decoration: none;
+}
+button:hover, a.action:hover { background: var(--soft); }
+button:disabled { opacity: .5; cursor: default; }
+button.primary { background: var(--primary-bg); color: var(--primary-text); border-color: var(--primary-bg); }
+button.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.lucide { width: 16px; height: 16px; flex-shrink: 0; }
+.icon-button { width: 34px; min-width: 34px; padding: 7px; }
+.muted { color: var(--muted); }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+a { color: var(--accent); }
+:is(input:not(:where([type="checkbox"], [type="radio"])), select, textarea) {
+  border: 1px solid var(--field-border, var(--field-line));
+  border-radius: 5px;
+  padding: 8px;
+  background: var(--field-bg);
+  color: var(--text);
+  max-width: 100%;
+  min-width: 0;
+}
+:is(input:not(:where([type="checkbox"], [type="radio"])), select, textarea):hover:where(:not(:disabled)) {
+  --field-border: var(--field-hover);
+}
+:is(input:not(:where([type="checkbox"], [type="radio"])), select, textarea):focus {
+  --field-border: var(--accent);
+}
+input:is([type="checkbox"], [type="radio"]) { accent-color: var(--accent); }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
+input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
+textarea { resize: vertical; min-height: 80px; }
+.actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fields label { display: grid; gap: 5px; min-width: 0; }
+.check { display: flex; align-items: center; gap: 8px; margin: 14px 0; }
+.error, .failure { color: var(--error); }
+.success { color: var(--green); }
+@media (max-width: 640px) { .fields { grid-template-columns: 1fr; } }
+/* Plugin-owned task plans, aggregated without account storage access. */
+.timeline-row { display:grid; grid-template-columns:120px minmax(0,1fr) 110px; gap:14px; align-items:center; padding:12px 0; border-bottom:1px solid var(--line); font-size:13px; }
+.timeline-row>span { overflow-wrap:anywhere; }
+.timeline-row time { color:var(--muted); }
+.timeline-state { text-align:right; }
+.timeline-state.overdue,.timeline-state.retry { color:var(--warning); }
+.timeline-state.failed { color:var(--error); }
+.timeline-state.completed { color:var(--green); }
+@media(max-width:600px) { .timeline-row { grid-template-columns:90px minmax(0,1fr) 80px; gap:8px; } }

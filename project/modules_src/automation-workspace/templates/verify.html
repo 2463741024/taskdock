@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人机验证</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+  <script src="{{ url_for('static', filename='verify.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <p id="verification-status" role="status">正在加载极验…</p>
+  <div id="captcha"></div>
+</body>
+</html>

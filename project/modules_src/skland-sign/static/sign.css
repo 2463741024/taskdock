@@ -1,0 +1,11 @@
+:root.taskdock-plugin main.sign-layout { columns: 1; }
+.sign-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.sign-heading h2 { margin:0; }
+.sign-row { padding:12px 0; border-bottom:1px solid var(--line); }
+.sign-row > div { display:flex; align-items:start; gap:16px; justify-content:space-between; }
+.sign-row span:first-child { min-width:0; overflow-wrap:anywhere; }
+.sign-state { flex:none; white-space:nowrap; }
+:root.taskdock-plugin .check { display:flex; align-items:center; gap:8px; min-height:34px; }
+.sign-row p { color:var(--muted); font-size:12px; overflow-wrap:anywhere; }
+#notifications { position:fixed; right:16px; bottom:16px; z-index:20; max-width:min(360px,calc(100vw - 32px)); }
+.toast { padding:12px 16px; margin-top:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--text); box-shadow:0 4px 16px #0002; overflow-wrap:anywhere; }

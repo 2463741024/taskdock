@@ -1,0 +1,9 @@
+{
+  "id": "code-discovery",
+  "version": "1.0.0",
+  "title": "国服兑换码采集",
+  "api": 1,
+  "requires": [
+    "automation-workspace"
+  ]
+}

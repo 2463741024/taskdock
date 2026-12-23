@@ -1,0 +1,11 @@
+{
+  "id": "mail-delivery",
+  "version": "1.3.18",
+  "title": "邮件通知",
+  "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。",
+  "api": 1,
+  "framework": {"min": "2.6.1"},
+  "icon": "mail",
+  "nav_rank": 130,
+  "requires": []
+}

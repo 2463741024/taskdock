@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="zh-CN"{% if initial_theme in ('light', 'dark') %} data-theme="{{ initial_theme }}"{% endif %}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="taskdock-token" content="{{ token }}" />
+    <title>TaskDock</title>
+    {% set asset_version = framework_version %}
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="{{ url_for('static', filename='taskdock.svg', v=asset_version) }}"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v=asset_version) }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='app.css', v=asset_version) }}" />
+    <script src="{{ url_for('static', filename='vendor/lucide.min.js', v=asset_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" type="module"></script>
+    <script src="{{ url_for('static', filename='access.js', v=asset_version) }}" defer></script>
+    <script src="{{ url_for('static', filename='scrollbars.js', v=asset_version) }}" defer></script>
+  </head>
+  <body>
+    <aside id="sidebar">
+      <a class="brand" href="#overview"
+        ><img
+          src="{{ url_for('static', filename='taskdock.svg', v=asset_version) }}"
+          width="34"
+          height="34"
+          alt=""
+        />TaskDock</a
+      >
+      <button type="button" id="close-navigation" class="icon-button" aria-label="关闭导航" title="关闭导航"><i data-lucide="x"></i></button>
+      <nav aria-label="主导航" id="navigation">
+        <button data-route="overview"><i data-lucide="layout-dashboard"></i>总览</button>
+        <div id="platform-navigation"></div>
+        <button data-route="ai" hidden><i data-lucide="sparkles"></i>AI 签到工具</button>
+        <div id="plugin-navigation"></div>
+        <hr />
+        <button data-route="plugins">
+          <i data-lucide="blocks"></i>插件管理 <span id="update-count"></span>
+        </button>
+        <button data-route="settings"><i data-lucide="settings-2"></i>设置</button>
+        <button data-route="about"><i data-lucide="info"></i>关于</button>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="runtime-status" id="runtime-status" data-health="{{ 'degraded' if degraded else 'ok' }}" role="status">
+          <span class="runtime-dot" aria-hidden="true"></span>
+          <span>{{ framework_version }} · <span id="runtime-health">{{ '需检查' if degraded else '运行中' }}</span></span>
+        </div>
+        {% if session.lan_owner %}
+        <form
+          action="{{ url_for('access_logout') }}"
+          method="post"
+          class="logout"
+        >
+          <input
+            type="hidden"
+            name="csrf"
+            value="{{ session.access_csrf }}"
+          />
+          <button type="submit" aria-label="退出登录">
+            <svg class="lucide lucide-log-out" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" x2="9" y1="12" y2="12" />
+            </svg>
+            <span>退出</span>
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </aside>
+    <div id="navigation-backdrop" hidden></div>
+    <div class="content">
+      <header>
+        <div class="header-title">
+          <button type="button" id="open-navigation" class="icon-button" aria-label="打开导航" aria-controls="sidebar" aria-expanded="false" title="打开导航"><i data-lucide="menu"></i></button>
+          <h1 id="page-title">总览</h1>
+        </div>
+        <div class="plugin-upload" data-page="plugins" hidden><button type="button" id="upload-package"><i data-lucide="upload"></i>上传插件包</button><input type="file" id="package-file" accept=".zip,application/zip" data-max-bytes="{{ max_archive }}" hidden /></div>
+      </header>
+      <div id="notifications" class="toast-stack" aria-live="polite" aria-relevant="additions"></div>
+      <main id="page-content">
+        <div id="connection-banner" class="connection-banner" role="alert" hidden>
+          <span id="connection-message"></span>
+          <button id="retry-connection" type="button">立即重试</button>
+        </div>
+        <button id="update-notice" class="banner" hidden></button>
+        <div data-page="overview">
+          <div class="metrics">
+            <div>
+              <span>已安装</span><strong id="metric-installed">0</strong>
+            </div>
+            <div><span>运行中</span><strong id="metric-active">0</strong></div>
+            <div><span>可更新</span><strong id="metric-updates">0</strong></div>
+            <div><span>待处理</span><strong id="metric-errors">0</strong></div>
+          </div>
+          <section>
+            <div class="section-heading">
+              <h2>模块状态</h2>
+              <button data-go="plugins">管理插件</button>
+            </div>
+            <div id="overview-scheduler-status" class="section-degraded" role="status" hidden></div>
+            <div id="overview-modules" class="module-grid"></div>
+          </section>
+          <section>
+            <div class="section-heading"><h2>今日任务时间线</h2><span id="timeline-summary" class="muted"></span></div>
+            <div id="timeline-status" class="section-degraded" role="status" hidden></div>
+            <div id="task-timeline" aria-live="polite"></div>
+          </section>
+          <section>
+            <h2>更新与运行记录</h2>
+            <div id="overview-events-status" class="section-degraded" role="status" hidden></div>
+            <div id="overview-events" class="event-list"></div>
+          </section>
+        </div>
+        <div data-page="plugins" hidden>
+          <section id="installation-progress" hidden aria-label="插件安装进度">
+            <div class="section-heading">
+              <h2 id="installation-title">插件安装</h2>
+              <div class="actions">
+                <button id="installation-retry" type="button" hidden>重试</button>
+                <button id="installation-cancel" type="button" hidden>取消安装</button>
+              </div>
+            </div>
+            <p id="installation-phase" role="status"></p>
+            <progress id="installation-bar" aria-label="资源下载进度"></progress>
+            <details id="installation-detail"><summary>安装日志</summary><pre id="installation-logs" aria-label="安装日志" tabindex="0"></pre></details>
+          </section>
+          <div class="settings-tabs plugin-tabs" aria-label="插件类别">
+            <button type="button" data-plugin-tab="installed" aria-pressed="true">已安装 <span id="installed-count" class="tab-count"></span></button>
+            <button type="button" data-plugin-tab="catalog" aria-pressed="false">模块目录 <span id="catalog-count" class="tab-count"></span></button>
+          </div>
+          <p id="source-status" class="muted" hidden></p>
+          <p id="catalog-warning" class="error" role="status" hidden></p>
+          <div id="installed-panel">
+          <div class="section-heading">
+            <h2>已安装模块</h2>
+            <button id="refresh-local"><i data-lucide="refresh-cw"></i>刷新本地目录</button>
+          </div>
+          <div class="plugin-toolbar">
+            <label class="search"><i data-lucide="search"></i><input id="plugin-search" type="search" aria-label="搜索已安装插件" placeholder="搜索插件名称或功能" /></label>
+            <button id="update-filter" type="button" aria-pressed="false"><i data-lucide="list-filter"></i>仅看可更新</button>
+            <select id="plugin-status-filter" aria-label="按状态筛选">
+              <option value="">所有状态</option>
+              <option value="running">运行中</option>
+              <option value="stopped">已停止</option>
+              <option value="attention">需处理</option>
+            </select>
+            <button id="batch-update" type="button" hidden><i data-lucide="download"></i>更新全部</button>
+          </div>
+          <p id="batch-status" role="status" hidden></p>
+          <div id="plugins-scheduler-status" class="section-degraded" role="status" hidden></div>
+          <div class="plugin-table-head" aria-hidden="true"><span>插件</span><span>版本</span><span>状态</span><span>更新来源</span><span>操作</span></div>
+          <div id="installed" class="plugin-list"></div>
+          </div>
+          <section id="pending-section" hidden>
+            <h2>延迟更新</h2>
+            <div id="pending"></div>
+          </section>
+          <section id="catalog-panel" hidden>
+            <h2>模块目录</h2>
+            <div id="catalog" class="plugin-list"></div>
+          </section>
+        </div>
+        <div data-page="settings" hidden>
+          <div class="settings-tabs" role="tablist" aria-label="设置类别">
+            <button role="tab" data-setting="general" aria-selected="true">
+              常规</button
+            ><button role="tab" data-setting="updates" aria-selected="false">
+              更新</button
+            ><button role="tab" data-setting="sources" aria-selected="false">
+              插件设置
+            </button><button role="tab" data-setting="dependencies" aria-selected="false">依赖设置
+            </button><button role="tab" data-setting="mail" aria-selected="false" hidden>
+              邮件
+            </button>
+          </div>
+          <form id="settings" class="settings-card">
+            <section data-setting-page="general">
+              <h2>外观</h2>
+              <label class="setting-row"
+                ><span>主题</span
+                ><select name="theme">
+                  <option value="system">跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select></label
+              >
+              <h2>框架与更新</h2>
+              <div class="setting-row"><div><span>插件更新</span><p class="muted" id="last-check">尚未检查</p></div><button id="check-updates" type="button"><i data-lucide="refresh-cw"></i><span>检查更新</span></button></div>
+              <h2>启动与运行</h2>
+              <label class="setting-row"
+                ><span>启动时恢复上次运行的模块</span
+                ><input type="checkbox" name="restore"
+              /></label>
+            </section>
+            <section data-setting-page="updates" hidden>
+              <h2>更新策略</h2>
+              <label class="setting-row"
+                ><span>框架启动后检查插件更新</span
+                ><input type="checkbox" name="startup_check" /></label
+              ><label class="setting-row"
+                ><span>定期检查插件更新</span
+                ><input type="checkbox" name="check" /></label
+              ><label class="setting-row"
+                ><span>自动安装插件更新</span
+                ><input type="checkbox" name="auto" /></label
+              ><label class="setting-row"
+                ><span>检查间隔（分钟）</span
+                ><input
+                  type="number"
+                  name="interval"
+                  min="5"
+                  max="1440"
+                  required /></label
+              ><label class="setting-row"
+                ><span>任务前保护窗口（分钟）</span
+                ><input type="number" name="guard" min="1" max="120" required
+              /></label>
+            </section>
+            <button id="save-settings" type="submit" class="primary"><i data-lucide="check"></i>保存设置</button>
+          </form>
+          {% if session.lan_owner %}
+          <section class="settings-card" data-setting-page="general">
+            <h2>账号安全</h2>
+            <form id="password-form">
+              <div class="fields">
+                {% for field, label, autocomplete in [
+                  ('current_password', '当前密码', 'current-password'),
+                  ('new_password', '新密码', 'new-password'),
+                  ('confirm_password', '确认新密码', 'new-password')
+                ] %}
+                <div class="password-setting">
+                  <label for="{{ field }}">{{ label }}</label>
+                  <div>
+                    <input id="{{ field }}" type="password" name="{{ field }}" autocomplete="{{ autocomplete }}" required minlength="12" maxlength="128" />
+                    <button type="button" class="icon-button" data-password="{{ field }}" data-password-label="{{ label }}" aria-label="显示{{ label }}" aria-pressed="false" hidden><i data-lucide="eye"></i></button>
+                  </div>
+                </div>
+                {% endfor %}
+              </div>
+              <button type="submit">修改密码</button>
+              <p id="password-message" role="status"></p>
+            </form>
+            <button type="button" id="revoke-sessions"><i data-lucide="log-out"></i>退出所有其他设备</button>
+          </section>
+          {% endif %}
+          <section data-setting-page="sources" hidden>
+            <div class="section-heading">
+              <h2>插件源</h2>
+              <button type="button" id="add-source" class="primary"><i data-lucide="plus"></i>新增插件源</button>
+            </div>
+            <div id="sources"></div>
+          </section>
+          <div id="settings-mail" data-setting-page="mail" hidden></div>
+          <section data-setting-page="dependencies" hidden>
+            <p id="dependency-warning" role="status" hidden></p>
+            <form id="dependencies-form">
+              <div id="dependency-fields"></div>
+              <div class="actions">
+                <button type="submit" class="primary"><i data-lucide="check"></i>保存依赖设置</button>
+                <button type="button" id="reset-dependencies"><i data-lucide="rotate-ccw"></i>恢复默认</button>
+              </div>
+            </form>
+            <h2>模型与资源</h2>
+            <p class="muted">跟随插件声明的下载地址。包镜像不替换模型、浏览器及系统库地址；设置仅用于后续插件环境安装。</p>
+          </section>
+        </div>
+        <div data-page="about" hidden>
+          <section class="about-brand" aria-labelledby="about-name">
+            <img
+              class="about-icon"
+              src="{{ url_for('static', filename='taskdock.svg', v=asset_version) }}"
+              width="88"
+              height="88"
+              alt=""
+            />
+            <h2 id="about-name">TaskDock</h2>
+            <p class="about-subtitle">Automation Workspace</p>
+            <p class="about-version">Version {{ framework_version }}</p>
+            <p class="about-description">插件化自动化任务管理平台</p>
+          </section>
+          <section>
+            <h2>框架信息</h2>
+            <div id="about-status" class="section-degraded" role="status" hidden></div>
+            <dl id="about-info">
+              <dt>插件 API</dt><dd id="about-api"></dd>
+              <dt>模块仓库</dt><dd id="about-repository"></dd>
+              <dt>最近检查</dt><dd id="about-last-check"></dd>
+            </dl>
+          </section>
+          <section>
+            <h2>更新记录</h2>
+            <div id="about-events" class="event-list"></div>
+          </section>
+        </div>
+        <iframe id="workspace" title="插件工作台" hidden></iframe>
+      </main>
+    </div>
+    <dialog id="plugin-dialog" aria-labelledby="plugin-heading">
+      <div class="dialog-heading"><h2 id="plugin-heading">插件详情</h2><button type="button" class="icon-button" id="close-plugin" aria-label="关闭插件详情" title="关闭"><i data-lucide="x"></i></button></div>
+      <p id="plugin-description" class="muted"></p>
+      <div id="plugin-controls"></div>
+    </dialog>
+    <dialog id="source-dialog" aria-labelledby="source-heading">
+      <h2 id="source-heading">新增插件源</h2>
+      <form id="source-form">
+        <fieldset id="source-fields">
+          <input type="hidden" name="id" />
+          <div class="fields">
+            <label>名称<input name="name" required maxlength="80" /></label>
+            <label>仓库<input name="repository" required placeholder="owner/repository" /></label>
+            <label>分支<input name="branch" value="main" required /></label>
+            <label>只读凭据<input type="password" name="token" maxlength="512" autocomplete="new-password" /></label>
+          </div>
+          <label class="check"><input name="enabled" type="checkbox" checked />启用来源</label>
+          <label class="check" id="source-clear-token" hidden><input name="clear_token" type="checkbox" />清除已保存的凭据</label>
+          <p id="source-message" class="error" role="status" aria-live="polite"></p>
+          <div class="actions">
+            <button type="button" id="cancel-source">取消</button>
+            <button type="submit" class="primary" id="save-source">保存来源</button>
+          </div>
+        </fieldset>
+      </form>
+    </dialog>
+    <dialog id="confirmation">
+      <form method="dialog">
+        <h2 id="confirm-title">确认操作</h2>
+        <p id="confirm-detail"></p>
+        <ul id="confirm-plan"></ul>
+        <div class="actions">
+          <button value="cancel">取消</button
+          ><button value="confirm" class="primary">确认</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

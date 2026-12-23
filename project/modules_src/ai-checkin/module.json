@@ -1,0 +1,12 @@
+{
+  "id": "ai-checkin",
+  "version": "1.5.7",
+  "schedule": "autonomous-v1",
+  "title": "AI 签到工具",
+  "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。",
+  "api": 1,
+  "framework": {"min": "2.6.1"},
+  "icon": "sparkles",
+  "nav_rank": 120,
+  "requires": []
+}

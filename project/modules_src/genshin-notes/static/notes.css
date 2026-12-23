@@ -1,0 +1,5 @@
+:root.taskdock-plugin main.notes-layout { display:grid; columns:auto; grid-template-columns:minmax(0,2fr) minmax(280px,1fr); gap:24px; }
+.resin-row { padding:18px 0; border-bottom:1px solid var(--line); display:grid; gap:10px; }
+.resin-row progress { width:100%; height:10px; accent-color:var(--accent); }
+.resin-row h3,.resin-row p { margin:0; overflow-wrap:anywhere; }
+@media(max-width:800px) { :root.taskdock-plugin main.notes-layout { grid-template-columns:minmax(0,1fr); } }

@@ -1,0 +1,24 @@
+# Root context only. CI uses project/.dockerignore.
+**
+!project/
+project/**
+!project/Dockerfile
+!project/requirements.txt
+!project/*.py
+!project/bundled-catalog/**
+!project/static/**
+!project/templates/**
+**/.git
+**/__pycache__
+**/*.py[cod]
+**/*.onnx
+**/*.sqlite*
+**/*.db
+**/*.db-*
+**/.env*
+**/*.env
+**/*.key
+**/*.token
+**/*.pem
+**/*.log
+project/catalog/assets/

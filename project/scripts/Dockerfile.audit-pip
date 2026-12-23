@@ -1,0 +1,10 @@
+# Prepare the verified 2.1.9 runtime for the offline 2.1.10 source build.
+ARG RUNTIME_IMAGE=taskdock:upgrade-2.1.9
+FROM ${RUNTIME_IMAGE}
+USER 0:0
+RUN --mount=type=bind,source=pip-26.3-py3-none-any.whl,target=/tmp/pip-26.3-py3-none-any.whl \
+    printf '%s  %s\n' f3b60b20ffaadd4415ed7957212a38ac63fa4c5fa375bd0f4a797777940fad13 /tmp/pip-26.3-py3-none-any.whl \
+        | sha256sum -c - \
+    && python -I -m pip --isolated --disable-pip-version-check install --no-cache-dir \
+        --no-index --no-deps --only-binary=:all: /tmp/pip-26.3-py3-none-any.whl
+USER 10001:10001

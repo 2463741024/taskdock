@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>Codex 重置监控 · TaskDock</title>
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='watch.css', v=asset_version) }}">
+  <script defer src="/static/plugin-ui.js?v={{ asset_version }}"></script>
+  <script defer src="/static/request.js?v={{ asset_version }}"></script>
+  <script defer src="{{ url_for('static', filename='watch.js', v=asset_version) }}"></script>
+</head>
+<body>
+  <header><h1>Codex 重置监控</h1></header>
+  <main class="watch-layout">
+    <section id="summary-card" class="summary-card">
+      <div class="summary-head">
+        <div>
+          <span id="status-badge" class="badge muted">读取中…</span>
+          <h2 id="summary-title">正在读取 Codex 重置动态</h2>
+        </div>
+        <button id="check-now" type="button">立即检查</button>
+      </div>
+      <p id="summary-detail" class="summary-detail">所有时间均按北京时间（UTC+8）展示。</p>
+      <p id="summary-link-wrap" hidden><a id="summary-link" target="_blank" rel="noopener noreferrer">查看原帖</a></p>
+      <div class="metrics-grid">
+        <div class="metric">
+          <span class="metric-label">预计下次普通全局重置</span>
+          <strong id="metric-expected">-</strong>
+          <small id="metric-countdown" class="muted">当前无预告</small>
+        </div>
+        <div class="metric">
+          <span class="metric-label">距上次普通全局重置</span>
+          <strong id="metric-elapsed">-</strong>
+          <small id="metric-avg" class="muted">历史平均间隔：-</small>
+        </div>
+        <div class="metric">
+          <span class="metric-label">上次普通全局重置时间</span>
+          <strong id="metric-last-reset">-</strong>
+          <small id="metric-total" class="muted">累计记录：-</small>
+        </div>
+        <div class="metric">
+          <span class="metric-label">轮询状态（UTC+8）</span>
+          <strong id="metric-last-check">-</strong>
+          <small id="metric-next-check" class="muted">下次检查：-</small>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>监控设置</h2>
+      <form id="settings">
+        <label>检查间隔（分钟） <input name="interval" type="number" min="5" max="1440" required></label>
+        <label><input name="enabled" type="checkbox"> 自动轮询</label>
+        <label><input name="email" type="checkbox"> 检测到新的普通全局重置预告时发送邮件</label>
+        <button type="submit">保存</button>
+      </form>
+      <p id="message" role="status"></p>
+    </section>
+
+    <section>
+      <h2>最近重置记录（北京时间 UTC+8）</h2>
+      <div class="table"><table>
+        <thead><tr><th>重置时间</th><th>类型</th><th class="text-column">原帖摘要</th><th>来源</th></tr></thead>
+        <tbody id="recent-resets"></tbody>
+      </table></div>
+    </section>
+
+    <section>
+      <h2>最近提醒记录（仅普通全局重置预告）</h2>
+      <div class="table"><table>
+        <thead><tr><th>提醒时间</th><th>预告类型</th><th>预计重置时间</th><th>邮件状态</th><th class="text-column">去重标识</th></tr></thead>
+        <tbody id="notifications"></tbody>
+      </table></div>
+    </section>
+  </main>
+</body>
+</html>

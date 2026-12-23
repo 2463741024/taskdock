@@ -1,0 +1,16 @@
+{
+  "id": "miyoushe-sign",
+  "version": "1.3.10",
+  "schedule": "autonomous-v1",
+  "title": "米游社签到",
+  "description": "执行米游社社区打卡和已绑定游戏角色的签到，并记录每个角色的签到结果。",
+  "api": 1,
+  "framework": {"min": "2.8.4"},
+  "requires": ["miyoushe-account"],
+  "requires_versions": {
+    "miyoushe-account": {"min": "1.1.3", "max": "2.0.0"}
+  },
+  "navigation": {"group": "miyoushe", "group_title": "米游社"},
+  "icon": "calendar-check",
+  "nav_rank": 30
+}

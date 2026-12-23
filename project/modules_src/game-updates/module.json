@@ -1,0 +1,11 @@
+{
+  "id": "game-updates",
+  "version": "1.0.15",
+  "title": "游戏版本提醒",
+  "api": 1,
+  "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。",
+  "framework": {"min": "2.8.1"},
+  "icon": "rss",
+  "nav_rank": 60,
+  "requires": []
+}

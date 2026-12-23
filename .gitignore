@@ -1,0 +1,42 @@
+# Local workspaces and generated output
+/artifacts/
+.venv/
+.tmp/
+.codex/
+.pytest_cache/
+build/
+/tests/output/
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Model weights also exist as extensionless digest-named assets.
+*.onnx
+/project/captcha_runtime/models/*.onnx
+/project/catalog/assets/
+*.sqlite*
+*.db
+*.db-*
+local_sources/
+data/
+*.tar.gz
+*.zip
+# Built catalog package mirrors live in taskdock-modules; bundled-catalog zips are image inputs.
+/project/catalog/packages/
+!/project/bundled-catalog/packages/*/[0-9]*.[0-9]*.[0-9]*.zip
+
+.env
+.env.*
+*.env
+*.key
+*.token
+*.pem
+*.log
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

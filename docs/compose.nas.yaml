@@ -1,0 +1,20 @@
+services:
+  taskdock:
+    container_name: taskdock
+    build: .
+    image: taskdock:local
+    pull_policy: build
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+    environment:
+      TASKDOCK_LAN_HOST: "192.168.5.7"
+    ports:
+      - "192.168.5.7:8081:8080"
+    volumes:
+      - taskdock-data:/data
+      - ./catalog:/catalog:ro
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  taskdock-data:

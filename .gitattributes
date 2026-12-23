@@ -1,0 +1,2 @@
+# Release archives and plugin ZIPs are verified byte-for-byte.
+project/** -text

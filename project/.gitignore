@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+*.sqlite3*
+*.key
+*.token
+.env
+.venv/
+node_modules/
+.ui-qa/

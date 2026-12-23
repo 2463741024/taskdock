@@ -1,0 +1,18 @@
+TaskDock captcha engine
+=======================
+
+The recognition adapter was adapted from the user-provided test_nine-main
+project and the referenced open-source projects:
+
+- Geetest V3 click flow: https://github.com/ravizhan/geetest-v3-click-crack
+- D-FINE: https://github.com/Peterande/D-FINE
+- DINOv3: https://github.com/facebookresearch/dinov3
+- Ultralytics: https://github.com/ultralytics/ultralytics
+- PP-HGNetV2 classification material: https://github.com/taisuii/ClassificationCaptchaOcr
+
+The supplied test_nine-main directory did not include a LICENSE file. Its
+README describes the project as learning/exchange use only and says it must
+not be used commercially. The model files and vendor code included in the
+local project therefore remain subject to their original authors' terms.
+Do not redistribute the built image, model files, or vendor source without
+permission from the relevant rights holders.

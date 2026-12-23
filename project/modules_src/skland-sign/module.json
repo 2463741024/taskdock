@@ -1,0 +1,8 @@
+{
+  "id": "skland-sign", "version": "1.3.13", "title": "森空岛签到", "api": 1,
+  "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。",
+  "framework": {"min": "2.8.1"}, "requires": ["skland-account"],
+  "requires_versions": {"skland-account": {"min": "1.0.3", "max": "2.0.0"}},
+  "navigation": {"group": "skland", "group_title": "森空岛"},
+  "icon": "calendar-check", "nav_rank": 110
+}

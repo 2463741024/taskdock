@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>米游社人机验证</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">TASKDOCK · 可选人机验证服务</p>
+      <h1>米游社人机验证</h1>
+    </div>
+    <a href="/">返回插件管理</a>
+  </header>
+  <main>
+    <section class="summary" aria-label="人机验证服务状态">
+      <div>
+        <span>插件状态</span>
+        <strong id="enabled-state">读取中</strong>
+      </div>
+      <div>
+        <span>识别进程</span>
+        <strong id="health-state">尚未检查</strong>
+      </div>
+      <div>
+        <span>累计识别</span>
+        <strong id="total-state">0</strong>
+      </div>
+      <div>
+        <span>平均耗时</span>
+        <strong id="average-state">0 秒</strong>
+      </div>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>识别设置</h2>
+          <p id="message" role="status">正在读取设置…</p>
+        </div>
+        <button id="test" class="secondary" type="button">测试连接</button>
+      </div>
+      <form id="settings">
+        <label class="check"><input name="enabled" type="checkbox"> 自动处理签到验证码</label>
+        <div class="fields">
+          <label>单次处理超时（秒）
+            <input name="timeout_seconds" type="number" min="15" max="120" required>
+          </label>
+          <label>最短验证耗时（秒）
+            <input name="min_pass_time" type="number" min="2" max="15" required>
+          </label>
+          <label>连续失败熔断次数
+            <input name="failure_threshold" type="number" min="1" max="10" required>
+          </label>
+          <label>熔断恢复时间（秒）
+            <input name="cooldown_seconds" type="number" min="30" max="3600" required>
+          </label>
+        </div>
+        <button type="submit">保存设置</button>
+      </form>
+    </section>
+
+    <section>
+      <div class="section-heading">
+        <div>
+          <h2>脱敏运行记录</h2>
+          <p>记录只包含验证类型、耗时和错误原因。挑战值与验证结果不会写入页面或日志。</p>
+        </div>
+        <button id="reset" class="secondary danger" type="button">重置统计</button>
+      </div>
+      <p id="circuit" class="notice" hidden></p>
+      <ol id="events" class="events"></ol>
+    </section>
+  </main>
+</body>
+</html>

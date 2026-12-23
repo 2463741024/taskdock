@@ -1,0 +1,9 @@
+{
+  "id": "code-redemption",
+  "version": "1.0.0",
+  "title": "兑换码兑换",
+  "api": 1,
+  "requires": [
+    "automation-workspace"
+  ]
+}

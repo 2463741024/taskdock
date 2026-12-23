@@ -1,0 +1,16 @@
+# Reuse a local TaskDock image with matching requirements.
+# If the base does not meet them, first build the full Dockerfile.
+ARG RUNTIME_IMAGE=taskdock:local
+FROM ${RUNTIME_IMAGE}
+USER 0:0
+WORKDIR /app
+COPY requirements.txt ./
+COPY app.py lan_access.py module_runtime.py dock_manager.py plugin_environment.py installation_tasks.py framework_releases.py dependency_sources.py plugin_storage.py task_timeline.py ./
+COPY plugin_web.py public_fetch.py monitor_rules.py status_mcp.py ./
+COPY bundled-catalog/ ./bundled-catalog/
+COPY static/ ./static/
+COPY templates/ ./templates/
+RUN python -B -c "from plugin_environment import require_supported_pip; require_supported_pip()" \
+    && python -I -m pip --isolated --disable-pip-version-check install --dry-run --no-index -r requirements.txt \
+    && chmod -R a+rX /app
+USER 10001:10001

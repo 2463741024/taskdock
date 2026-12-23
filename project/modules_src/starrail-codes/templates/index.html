@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>星铁兑换码 · TaskDock</title>
+  <link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='codes.css', v=asset_version) }}">
+  <script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script>
+  <script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='codes.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <header><h1>星铁兑换码</h1></header>
+  <main class="starrail-codes-layout" data-plugin-views>
+    <div class="plugin-view-switch" role="group" aria-label="星铁兑换码视图">
+      <button type="button" data-plugin-view="daily" aria-pressed="true">日常</button>
+      <button type="button" data-plugin-view="settings" aria-pressed="false">设置</button>
+    </div>
+
+    <section class="codes-summary" data-plugin-panel="daily" aria-label="状态摘要">
+      <div><span>可领取</span><strong id="available-count">0</strong></div>
+      <div><span>已归档</span><strong id="archive-count">0</strong></div>
+      <div><span>上次检查</span><strong id="last-checked" class="summary-time">尚未检查</strong></div>
+      <div><span>下次检查</span><strong id="next-checked" class="summary-time">等待首次检查</strong></div>
+    </section>
+
+    <section data-plugin-panel="daily">
+      <div class="codes-heading">
+        <div>
+          <h2>有效兑换码</h2>
+          <p id="claim-hint" class="muted">国服 · UTC+8 · 游戏内手机菜单 → 右上角「...」→ 兑换码</p>
+        </div>
+        <button id="check-now" type="button" class="primary">
+          <i data-lucide="refresh-cw"></i><span>检查</span>
+        </button>
+      </div>
+      <div id="status-alerts" class="codes-alerts" aria-live="polite"></div>
+      <div id="active-codes" class="codes-list"></div>
+    </section>
+
+    <section data-plugin-panel="daily">
+      <details id="archive-details" class="archive-details">
+        <summary>
+          <span>已领取或已过期兑换码</span>
+          <span id="archive-badge" class="badge muted">0</span>
+        </summary>
+        <div id="archive-codes" class="codes-list"></div>
+      </details>
+    </section>
+
+    <section data-plugin-panel="settings" hidden>
+      <h2>检查与提醒设置</h2>
+      <form id="settings-form" inert aria-busy="true">
+        <div class="settings-checks">
+          <label class="check">
+            <input type="checkbox" name="auto_check">
+            <span>开启自动定时检查</span>
+          </label>
+          <label class="check">
+            <input type="checkbox" name="email_enabled">
+            <span>发现新兑换码时合并发送一封邮件</span>
+          </label>
+        </div>
+        <div class="fields">
+          <label>
+            <span>检查间隔（小时，1–168）</span>
+            <input type="number" name="interval_hours" min="1" max="168" step="1" required>
+          </label>
+        </div>
+        <p id="mail-channel" class="muted"></p>
+        <div class="actions">
+          <button type="submit" class="primary"><i data-lucide="check"></i><span>保存设置</span></button>
+        </div>
+        <p id="settings-status" role="status" class="muted"></p>
+      </form>
+    </section>
+  </main>
+  <div id="toasts" class="codes-toasts" aria-live="polite"></div>
+</body>
+</html>

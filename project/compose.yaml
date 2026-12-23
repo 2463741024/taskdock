@@ -1,0 +1,23 @@
+services:
+  taskdock:
+    container_name: taskdock
+    build: .
+    image: taskdock:local
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 45s
+    ports:
+      - "127.0.0.1:8081:8080"
+    environment:
+      TASKDOCK_LAN_HOST: "${TASKDOCK_LAN_HOST:-}"
+      TASKDOCK_ALLOWED_HOSTS: "${TASKDOCK_ALLOWED_HOSTS:-}"
+      TASKDOCK_HTTPS: "${TASKDOCK_HTTPS:-0}"
+      TASKDOCK_TRUSTED_PROXY: "${TASKDOCK_TRUSTED_PROXY:-}"
+      TASKDOCK_TRUSTED_PROXY_SCHEME: "${TASKDOCK_TRUSTED_PROXY_SCHEME:-}"
+    volumes:
+      - taskdock-data:/data
+      - ./catalog:/catalog:ro
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  taskdock-data:

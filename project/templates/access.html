@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='taskdock.svg', v=asset_version) }}">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TaskDock 管理登录</title>
+  <meta name="color-scheme" content="light dark">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ui.css', v=asset_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='access.css', v=asset_version) }}">
+  <script src="{{ url_for('static', filename='vendor/lucide.min.js', v=asset_version) }}" defer></script>
+  <script src="{{ url_for('static', filename='access.js', v=asset_version) }}" defer></script>
+</head>
+<body class="access-page">
+  <main class="access-shell">
+    <header class="access-brand">
+      <img src="{{ url_for('static', filename='taskdock.svg', v=asset_version) }}" width="48" height="48" alt="">
+      <h1>TaskDock</h1>
+      <p>自动化工作空间</p>
+    </header>
+    <section class="access-panel" aria-labelledby="access-title">
+      <div class="access-heading">
+        <h2 id="access-title">{{ '等待初始化' if mode == 'pending' else '设置管理密码' if mode == 'setup' else '管理登录' }}</h2>
+        <i data-lucide="{{ 'settings-2' if mode == 'pending' else 'key-round' if mode == 'setup' else 'lock-keyhole' }}" aria-hidden="true"></i>
+      </div>
+      {% if mode == 'pending' %}
+      <p class="access-pending">{{ error }}</p>
+      {% else %}
+      {% if error %}
+      <div class="access-error" id="access-error" role="alert">
+        <i data-lucide="circle-alert" aria-hidden="true"></i><span>{{ error }}</span>
+      </div>
+      {% endif %}
+      <form method="post" id="access-form">
+        <input type="hidden" name="csrf" value="{{ session.access_csrf }}">
+        <div class="access-field">
+          <label for="password">管理密码</label>
+          <div class="password-field">
+            <input id="password" name="password" type="password" required minlength="12" maxlength="128"
+              autocomplete="{{ 'new-password' if mode == 'setup' else 'current-password' }}"
+              {% if mode == 'setup' %}aria-describedby="password-hint"{% endif %}
+              {% if error %}aria-invalid="true" aria-errormessage="access-error"{% endif %}>
+            <button type="button" class="password-toggle" data-password="password" hidden
+              aria-label="显示管理密码" title="显示管理密码" aria-pressed="false">
+              <i data-lucide="eye" aria-hidden="true"></i>
+            </button>
+          </div>
+          {% if mode == 'setup' %}<p class="access-hint" id="password-hint">12 至 128 个字符</p>{% endif %}
+        </div>
+        {% if mode == 'setup' %}
+        <div class="access-field">
+          <label for="confirm">确认密码</label>
+          <div class="password-field">
+            <input id="confirm" name="confirm" type="password" required minlength="12" maxlength="128"
+              autocomplete="new-password">
+            <button type="button" class="password-toggle" data-password="confirm" hidden
+              aria-label="显示确认密码" title="显示确认密码" aria-pressed="false">
+              <i data-lucide="eye" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+        {% endif %}
+        {% if mode == 'login' %}
+        <label class="access-remember"><input type="checkbox" name="remember" value="1"> 保持登录（30 天）</label>
+        {% endif %}
+        <button type="submit" class="primary access-submit">
+          <span>{{ '保存密码' if mode == 'setup' else '登录' }}</span>
+          <i data-lucide="arrow-right" aria-hidden="true"></i>
+        </button>
+        <span id="access-status" class="access-status" role="status" aria-live="polite"></span>
+      </form>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

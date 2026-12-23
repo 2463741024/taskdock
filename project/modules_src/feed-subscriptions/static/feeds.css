@@ -1,0 +1,13 @@
+:root.taskdock-plugin main.feeds-layout { display:grid; columns:auto; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); gap:0 28px; }
+.feed-sources,.feed-entries { grid-column:1/-1; }
+.feed-row { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 0; border-bottom:1px solid var(--line); }
+.feed-row>div { min-width:0; }
+.feed-row h3,.feed-row p { margin:4px 0; overflow-wrap:anywhere; }
+.feed-row .actions { flex-wrap:wrap; flex-shrink:0; margin:0; }
+.feed-entry,.feed-digest { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+.feed-entry a { display:block; margin:6px 0; }
+.feed-digest pre { font:inherit; white-space:pre-wrap; overflow-wrap:anywhere; }
+:root.taskdock-plugin #edit-form .fields { display:grid; grid-template-columns:minmax(0,1fr); }
+#edit-form textarea { resize:vertical; width:100%; }
+@media(max-width:800px) { :root.taskdock-plugin main.feeds-layout { grid-template-columns:minmax(0,1fr); }
+.feed-row { align-items:flex-start; flex-direction:column; } }

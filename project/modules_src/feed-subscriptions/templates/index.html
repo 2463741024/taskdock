@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="local-token" content="{{ token }}"><title>订阅与关键词 · TaskDock</title>
+<link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}"><link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}"><link rel="stylesheet" href="{{ url_for('static',filename='feeds.css', v=asset_version) }}">
+<script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script><script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+<script src="/static/request.js?v={{ asset_version }}" defer></script>
+<script src="{{ url_for('static',filename='feeds.js', v=asset_version) }}" defer></script></head><body>
+<header><h1>订阅与关键词</h1></header>
+<main class="feeds-layout"><section class="feed-sources"><div class="section-heading"><h2>订阅源</h2>
+<div class="actions"><button id="add"><i data-lucide="plus"></i>新增订阅</button>
+<button id="import"><i data-lucide="upload"></i>导入</button>
+<button id="export"><i data-lucide="download"></i>导出</button></div></div>
+<p id="status" role="status"></p><div id="feeds"></div></section>
+<section><div class="section-heading"><h2>每日摘要</h2><label class="check"><input id="email" type="checkbox">发送摘要邮件</label></div>
+<div id="digests"></div></section>
+<section class="feed-entries"><h2>新条目</h2><div id="entries"></div></section></main>
+<dialog id="editor"><form id="edit-form"><h2 id="editor-title">新增订阅</h2><div class="fields">
+<label>名称<input name="name" maxlength="80" required></label>
+<label>公开 HTTPS 订阅地址<input name="url" type="url" maxlength="2048" placeholder="https://example.com/feed.xml" required></label>
+<label>标题关键词（每行一个）<textarea name="words" rows="4" maxlength="1040"></textarea></label>
+<label>排除关键词（每行一个）<textarea name="exclude" rows="4" maxlength="1040"></textarea></label>
+<label>标题正则<input name="pattern" maxlength="160"></label>
+<label>检查间隔（分钟）<input name="minutes" type="number" min="15" max="1440" value="60" required></label>
+<label class="check"><input name="enabled" type="checkbox">自动同步</label></div>
+<p id="edit-status" role="status"></p><div class="actions"><button id="cancel" type="button">取消</button>
+<button type="submit"><i data-lucide="check"></i>保存</button></div></form></dialog>
+<dialog id="discard"><form method="dialog"><h2>放弃未保存的修改？</h2><div class="actions">
+<button value="cancel">继续编辑</button><button value="confirm">放弃修改</button></div></form></dialog>
+<dialog id="import-dialog"><form id="import-form"><h2>批量导入</h2>
+<label>格式<select name="format"><option value="opml">OPML 文件</option><option value="urls">网址列表</option></select></label>
+<label id="opml-input">OPML 文件<input type="file" name="opml" accept=".opml,.xml"></label>
+<label id="urls-input" hidden>订阅网址（每行一个）<textarea name="urls" rows="8" maxlength="65536"></textarea></label>
+<p id="import-status" role="status"></p>
+<div class="actions"><button type="button" id="cancel-import">取消</button><button type="submit">导入</button></div></form></dialog>
+<dialog id="export-dialog"><form id="export-form"><h2>导出订阅</h2>
+<label>格式<select name="format"><option value="opml">OPML</option><option value="urls">网址列表</option></select></label>
+<div class="actions"><button type="button" id="cancel-export">取消</button><button type="submit">下载</button></div></form></dialog>
+<dialog id="remove-dialog"><form method="dialog"><h2>删除订阅</h2><p>订阅的基线与新条目将一并删除。</p>
+<div class="actions"><button value="cancel">取消</button><button value="confirm">删除</button></div></form></dialog>
+<div id="notifications" aria-live="polite"></div></body></html>

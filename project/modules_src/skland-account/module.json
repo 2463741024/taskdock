@@ -1,0 +1,7 @@
+{
+  "id": "skland-account", "version": "1.0.10", "title": "森空岛账号", "api": 1,
+  "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。",
+  "framework": {"min": "2.8.1"}, "requires": [],
+  "navigation": {"group": "skland", "group_title": "森空岛"},
+  "icon": "users", "nav_rank": 100
+}

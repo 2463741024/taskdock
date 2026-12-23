@@ -1,0 +1,12 @@
+{
+  "id": "genshin-events",
+  "version": "1.0.19",
+  "title": "原神活动通知",
+  "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。",
+  "api": 1,
+  "framework": {"min": "2.8.1"},
+  "navigation": {"group": "miyoushe", "group_title": "米游社"},
+  "icon": "calendar-days",
+  "nav_rank": 70,
+  "requires": []
+}

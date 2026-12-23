@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}"><title>森空岛账号 · TaskDock</title>
+  <link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}"><link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='accounts.css', v=asset_version) }}">
+  <script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script><script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='accounts.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <header><h1>森空岛账号</h1></header>
+  <main class="account-layout">
+    <section><h2>已保存账号</h2><div id="accounts" aria-live="polite"></div></section>
+    <section><h2>导入账号</h2>
+      <details id="token-guide">
+        <summary>Token 获取教程</summary>
+        <ol>
+          <li>在自己的浏览器打开 <a href="https://www.skland.com/" target="_blank" rel="noopener noreferrer">森空岛官网</a>，登录需要导入的账号。</li>
+          <li>保持同一浏览器、同一用户配置和登录状态，打开 <a href="https://web-api.skland.com/account/info/hg" target="_blank" rel="noopener noreferrer">官方 Token 查询接口</a>。</li>
+          <li>在返回的 JSON 中找到 <code>data.content</code>，只复制它的字符串值，不要复制双引号、字段名或整段 JSON。</li>
+          <li>粘贴到下方「森空岛 Token」，填写可选备注后导入。多个账号分别导入，不要把多个 Token 拼在一起。</li>
+        </ol>
+        <p>格式示意（不是有效凭据）：<code>{"code":0,"data":{"content":"这里是你的Token"}}</code></p>
+        <p>若提示未登录、没有 content 或内容为空，请回官网确认登录并重新打开接口。仍失败时先停止，不要把错误页面当 Token，也不要使用第三方代取网站。</p>
+        <p>需要的是鹰角通行证 Token，不是 cred、Cookie 或浏览器页面令牌。失效后重新获取并导入同一账号；导入本身不会执行签到。</p>
+        <p>Token 是敏感登录凭据。只粘贴到自己可信的 TaskDock，勿发到聊天、群聊、截图或日志；导入后清除剪贴板。当前内网部署为 HTTP，请勿在公共网络或明文公网地址提交。</p>
+      </details>
+      <form id="import">
+        <div class="fields">
+          <label>森空岛 Token<input name="token" type="password" minlength="8" maxlength="4096" autocomplete="off" required></label>
+          <label>账号备注<input name="note" maxlength="40" autocomplete="off"></label>
+        </div>
+        <div class="actions"><button type="submit"><i data-lucide="user-plus"></i>导入账号</button></div>
+      </form>
+    </section>
+    <p id="result" role="status"></p>
+  </main>
+  <dialog id="note-dialog"><form id="note-form"><h2>账号备注</h2>
+    <label>备注<input name="note" maxlength="40"></label>
+    <div class="actions"><button type="button" id="cancel-note">取消</button><button type="submit">保存</button></div>
+  </form></dialog>
+  <dialog id="remove-dialog"><form method="dialog"><h2>移除账号</h2><p>删除本地凭据和备注，历史签到记录保留。</p>
+    <div class="actions"><button value="cancel">取消</button><button value="confirm">移除</button></div>
+  </form></dialog>
+  <div id="notifications" aria-live="polite"></div>
+</body></html>

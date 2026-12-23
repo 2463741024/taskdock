@@ -1,0 +1,155 @@
+/* Compatibility layer for existing plugin markup. The palette lives in ui.css. */
+:root.taskdock-plugin { color: var(--text); background: var(--bg); }
+:root.taskdock-plugin body {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0 4px 20px 0;
+}
+:root.taskdock-plugin.embedded body { padding-right: 16px; }
+:root.taskdock-plugin.embedded .sidebar,
+:root.taskdock-plugin.embedded body > header h1,
+:root.taskdock-plugin.embedded body > header .eyebrow,
+:root.taskdock-plugin.embedded body > header a[href="/"] { display: none; }
+:root.taskdock-plugin.embedded :is(#activity, .records, .code-list, .event-notices) {
+  max-height: none;
+  overflow: visible;
+}
+:root.taskdock-plugin .sidebar nav button[aria-current="page"] {
+  background: var(--selected);
+  color: var(--accent);
+  border-radius: 999px;
+}
+:root.taskdock-plugin body > header { padding: 0; margin: 0; display: block; }
+:root.taskdock-plugin main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px 20px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+:root.taskdock-plugin main > section {
+  min-width: 0;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin: 0;
+}
+:root.taskdock-plugin h1 { font-size: 24px; }
+:root.taskdock-plugin h2 { font-size: 15px; font-weight: 600; margin: 0 0 14px; }
+:root.taskdock-plugin h3 { font-size: 13px; }
+:root.taskdock-plugin p { margin: 6px 0; }
+:root.taskdock-plugin label { color: var(--text); font-size: 14px; font-weight: 400; }
+:root.taskdock-plugin button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 7px 11px;
+  background: var(--soft);
+  color: var(--text);
+  font-weight: 400;
+  min-height: 34px;
+}
+:root.taskdock-plugin button.secondary { background: var(--soft); }
+:root.taskdock-plugin button:hover:where(:not(:disabled)),
+:root.taskdock-plugin button.secondary:hover:where(:not(:disabled)) { background: var(--soft-hover); }
+:root.taskdock-plugin button.primary,
+:root.taskdock-plugin button[type="submit"],
+:root.taskdock-plugin .code-entry .actions button:not(.secondary, :disabled) {
+  background: var(--primary-bg);
+  color: var(--primary-text);
+  border-color: var(--primary-bg);
+}
+:root.taskdock-plugin :is(button.primary, button[type="submit"], .code-entry .actions button:not(.secondary)):hover:where(:not(.code-entry .actions button:disabled)) {
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+}
+:root.taskdock-plugin .code-entry .actions button:disabled {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root.taskdock-plugin :is(input:not(:where([type="checkbox"], [type="radio"])), select, textarea) {
+  font: inherit;
+  background: var(--field-bg);
+  color: var(--text);
+  border: 1px solid var(--field-border, var(--field-line));
+  border-radius: 5px;
+  padding: 8px;
+  min-width: 0;
+}
+:root.taskdock-plugin .fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: none;
+}
+:root.taskdock-plugin .fields > * { min-width: 0; }
+:root.taskdock-plugin .actions { align-items: center; }
+:root.taskdock-plugin main > :is(.summary, .page-overview, .stats-overview, section[data-page~="mail"],
+  section[data-page~="stats"]) { grid-column: 1 / -1; }
+:root.taskdock-plugin .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+:root.taskdock-plugin .summary div { border-color: var(--line); padding: 8px 16px; }
+:root.taskdock-plugin .summary span,
+:root.taskdock-plugin .empty,
+:root.taskdock-plugin .event,
+:root.taskdock-plugin .code-meta,
+:root.taskdock-plugin #status,
+:root.taskdock-plugin #message,
+:root.taskdock-plugin #activity time,
+:root.taskdock-plugin .section-heading p { color: var(--muted); }
+:root.taskdock-plugin .event strong { color: var(--text); }
+:root.taskdock-plugin .event { border-color: var(--line); overflow-wrap: anywhere; }
+:root.taskdock-plugin .error,
+:root.taskdock-plugin .failure,
+:root.taskdock-plugin #message.error,
+:root.taskdock-plugin #status[data-error="true"],
+:root.taskdock-plugin button.danger { color: var(--error); }
+:root.taskdock-plugin .success { color: var(--green); }
+:root.taskdock-plugin .notice,
+:root.taskdock-plugin #activity,
+:root.taskdock-plugin .records p,
+:root.taskdock-plugin .code-values :is(button, code) { background: var(--soft); color: var(--text); }
+:root.taskdock-plugin .code-values :is(button:not(:disabled), code):hover { background: var(--soft-hover); }
+:root.taskdock-plugin .code-rewards {
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+:root.taskdock-plugin .code-expired { border-radius: 999px; }
+:root.taskdock-plugin .notice { border-color: var(--accent); }
+:root.taskdock-plugin .section-heading { align-items: center; }
+:root.taskdock-plugin .section-heading h2 { margin: 0; }
+:root.taskdock-plugin main:is(.stats-layout, .updates-layout, .events-layout, .monitor-layout, .sign-layout, .summary-layout) {
+  grid-template-columns: minmax(0, 1fr);
+}
+:root.taskdock-plugin .plugin-view-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  grid-column: 1 / -1;
+}
+:root.taskdock-plugin .plugin-view-switch button[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+@media (max-width: 760px) {
+  :root.taskdock-plugin main { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  :root.taskdock-plugin main { gap: 12px; }
+  :root.taskdock-plugin main > section { padding: 14px 12px; }
+  :root.taskdock-plugin .fields { grid-template-columns: 1fr; }
+  :root.taskdock-plugin .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+:root.taskdock-plugin .stats-tabs { display:flex; gap:8px; }
+:root.taskdock-plugin .stats-tabs button[aria-pressed="true"] { color:var(--accent); background:var(--selected); border-color:var(--accent); }
+:root.taskdock-plugin .stats-heading h2 { margin:0; }
+:root.taskdock-plugin #activity { background:transparent; }

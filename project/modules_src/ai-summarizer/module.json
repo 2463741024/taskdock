@@ -1,0 +1,10 @@
+{
+  "id": "ai-summarizer",
+  "version": "1.0.7",
+  "title": "AI 文本摘要",
+  "api": 1,
+  "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。",
+  "framework": {"min": "2.8.1"},
+  "icon": "file-text",
+  "requires": []
+}

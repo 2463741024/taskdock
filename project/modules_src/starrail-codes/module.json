@@ -1,0 +1,26 @@
+{
+  "id": "starrail-codes",
+  "version": "1.0.6",
+  "title": "星铁兑换码",
+  "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。",
+  "api": 1,
+  "schedule": "autonomous-v1",
+  "framework": {
+    "min": "2.8.1"
+  },
+  "requires": [
+    "miyoushe-account"
+  ],
+  "requires_versions": {
+    "miyoushe-account": {
+      "min": "1.1.4",
+      "max": "2.0.0"
+    }
+  },
+  "navigation": {
+    "group": "miyoushe",
+    "group_title": "米游社"
+  },
+  "icon": "puzzle",
+  "nav_rank": 50
+}

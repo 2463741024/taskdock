@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="local-token" content="{{ token }}"><title>米游社实时便笺 · TaskDock</title>
+<link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}"><link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}"><link rel="stylesheet" href="{{ url_for('static',filename='notes.css', v=asset_version) }}">
+<script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script><script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+<script src="/static/request.js?v={{ asset_version }}" defer></script>
+<script src="{{ url_for('static',filename='notes.js', v=asset_version) }}" defer></script></head><body>
+<header><h1>米游社实时便笺</h1></header><main class="notes-layout">
+<section><div class="section-heading"><h2>便笺状态</h2><button id="refresh"><i data-lucide="refresh-cw"></i>刷新</button></div>
+<p id="status" role="status"></p><div id="notes"></div></section>
+<section><h2>提醒设置</h2><form id="settings"><div class="fields">
+<label>检查间隔（分钟）<input name="interval" type="number" min="15" max="1440" required></label>
+<label>原神树脂回满前提醒（分钟）<input name="before_minutes" type="number" min="0" max="360" required></label>
+<label class="check"><input name="auto" type="checkbox">自动读取便笺</label>
+<label class="check"><input name="email" type="checkbox">发送原神树脂提醒邮件</label>
+</div><div class="actions"><button type="submit"><i data-lucide="check"></i>保存设置</button></div></form></section>
+</main><div id="notifications" aria-live="polite"></div></body></html>

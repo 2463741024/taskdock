@@ -1,0 +1,8 @@
+{
+  "id": "genshin-notes", "version": "1.1.6", "title": "米游社实时便笺", "api": 1,
+  "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。",
+  "framework": {"min": "2.8.1"}, "requires": ["miyoushe-account"],
+  "requires_versions": {"miyoushe-account": {"min": "1.1.3", "max": "2.0.0"}},
+  "navigation": {"group": "miyoushe", "group_title": "米游社"},
+  "icon": "puzzle", "nav_rank": 80
+}

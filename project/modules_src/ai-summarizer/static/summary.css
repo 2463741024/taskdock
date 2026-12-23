@@ -1,0 +1,22 @@
+.summary-layout {
+  max-inline-size: 52rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+.summary-layout form {
+  display: grid;
+  gap: .75rem;
+}
+.summary-layout textarea, #model {
+  box-sizing: border-box;
+  inline-size: 100%;
+}
+.summary-layout textarea { resize: vertical; }
+.summary-layout .opt-in, .summary-actions {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+}
+.summary-layout .opt-in input { inline-size: auto; }
+.summary-actions { flex-wrap: wrap; }
+#output { white-space: pre-wrap; overflow-wrap: anywhere; }

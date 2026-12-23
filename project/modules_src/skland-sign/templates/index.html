@@ -1,0 +1,37 @@
+<!doctype html><html lang="zh-CN"><head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}"><title>森空岛签到 · TaskDock</title>
+  <link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}"><link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}"><link rel="stylesheet" href="{{ url_for('static', filename='sign.css', v=asset_version) }}">
+  <script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script><script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='sign.js', v=asset_version) }}" defer></script>
+</head><body>
+  <header><h1>森空岛签到</h1></header>
+  <main class="sign-layout" data-plugin-views>
+    <div class="plugin-view-switch" role="group" aria-label="森空岛签到视图">
+      <button type="button" data-plugin-view="daily" aria-pressed="true">日常</button>
+      <button type="button" data-plugin-view="settings" aria-pressed="false">设置</button>
+    </div>
+    <section data-plugin-panel="daily">
+      <div class="sign-heading"><h2>签到记录</h2><button id="run"><i data-lucide="play"></i>签到</button></div>
+      <p id="next" class="muted"></p><div id="results" aria-live="polite"></div>
+      <div class="actions"><button id="retry" type="button" form="settings"><i data-lucide="rotate-cw"></i>重试未完成项</button></div>
+    </section>
+    <section data-plugin-panel="settings" hidden><h2>定时设置</h2><form id="settings">
+      <div class="fields">
+        <label>签到时间（UTC+8）<input type="time" name="time" required></label>
+        <label>签到时间抖动（分钟）<input type="number" name="jitter_minutes" min="0" max="120" required></label>
+        <label class="check"><input type="checkbox" name="auto">自动签到</label>
+        <label class="check"><input type="checkbox" name="arknights">明日方舟</label>
+        <label class="check"><input type="checkbox" name="endfield">明日方舟：终末地</label>
+        <label class="check"><input type="checkbox" name="email">纳入统一签到日报</label>
+      </div><p id="delivery" class="muted"></p>
+      <div class="actions"><button type="submit"><i data-lucide="check"></i>保存设置</button></div>
+    </form></section>
+  </main><div id="notifications" aria-live="polite"></div>
+  <dialog id="retry-dialog"><form method="dialog"><h2>重试未完成项</h2>
+    <p>请先核实游戏内签到状态。此前请求可能已经生效，重试可能重复提交。</p>
+    <div class="actions"><button value="cancel">取消</button><button value="confirm">已核实，重试</button></div>
+  </form></dialog>
+</body></html>

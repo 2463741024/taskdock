@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="zh-CN"{% if request.args.get('embedded') == '1' %} class="embedded"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>自动化工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/static/taskdock.svg?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=asset_version) }}">
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='app.js', v=asset_version) }}" defer></script>
+  <script src="{{ url_for('static', filename='credit.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <p class="brand">自动化工作台</p>
+    <p><a href="/">返回插件管理</a></p>
+    <nav aria-label="功能导航">
+      <button type="button" data-tab="accounts" aria-current="page">账号管理</button>
+      <button type="button" data-tab="stats">统计与日志</button>
+      <button type="button" data-tab="sign" data-feature="miyoushe-sign">社区及各游戏签到</button>
+      <button type="button" data-tab="redeem" data-feature="genshin-redeem">原神兑换码</button>
+      <button type="button" data-tab="ai" data-feature="ai-checkin">AI 签到工具</button>
+      <button type="button" data-tab="mail" data-feature="mail-delivery">邮件设置</button>
+    </nav>
+  </aside>
+  <header>
+    <h1 id="page-title">米游社</h1>
+    <p id="status" role="status">正在读取状态…</p>
+  </header>
+  <main>
+    <section data-page="accounts" class="page-overview">
+      <h2>账号概况</h2>
+      <div id="account-summary" class="stats-summary"></div>
+    </section>
+    <section data-page="accounts" class="page-primary">
+      <h2>账号</h2>
+      <ul id="accounts"></ul>
+      <div class="actions">
+        <button data-feature="miyoushe-account" id="start-qr" type="button">扫码登录</button>
+        <button class="secondary" type="button" data-feature="miyoushe-account" data-open="sms">短信登录</button>
+        <button class="secondary" type="button" data-feature="miyoushe-account" data-open="cookie">导入 Cookie</button>
+      </div>
+      <div id="qr" hidden>
+        <img id="qr-image" alt="米游社登录二维码" width="200" height="200">
+        <p id="qr-status" role="status"></p>
+        <button class="secondary" type="button" data-close="qr">关闭</button>
+      </div>
+      <div id="sms" hidden>
+        <form id="sms-send">
+          <label>中国大陆手机号 <input name="phone" type="tel" autocomplete="tel-national"
+            required maxlength="11" pattern="1[3-9][0-9]{9}" placeholder="11 位手机号"></label>
+          <button type="submit">发送验证码</button>
+        </form>
+        <form id="sms-verify" hidden>
+          <label>短信验证码 <input name="code" inputmode="numeric" autocomplete="one-time-code"
+            required maxlength="8" pattern="[0-9]{4,8}"></label>
+          <button type="submit">确认登录</button>
+        </form>
+        <div id="human" hidden></div>
+        <button class="secondary" type="button" data-close="sms">关闭</button>
+      </div>
+      <form id="cookie" hidden>
+        <label>包含 stoken、stuid 和 mid 的 Cookie
+          <textarea name="cookie" required spellcheck="false" autocomplete="off" maxlength="12000"></textarea>
+        </label>
+        <div class="actions">
+          <button type="submit">导入并验证</button>
+          <button class="secondary" type="button" data-close="cookie">关闭</button>
+        </div>
+      </form>
+    </section>
+
+    <section data-page="accounts" class="page-primary">
+      <div class="stats-heading"><h2>已绑定游戏角色</h2><span id="role-count"></span></div>
+      <div id="account-roles" class="records"></div>
+    </section>
+    <nav data-page="sign" class="plugin-view-switch" aria-label="签到视图" hidden>
+      <button type="button" data-workbench-tab="daily" aria-pressed="true">日常</button>
+      <button type="button" data-workbench-tab="settings" aria-pressed="false">设置</button>
+    </nav>
+    <section data-page="sign" data-workbench-view="daily" class="page-overview" hidden>
+      <div class="stats-heading"><h2>今日签到</h2><span id="sign-busy"></span></div>
+      <div id="sign-summary" class="stats-summary"></div>
+      <p id="scheduled-sign" hidden></p>
+      <div class="actions">
+        <button type="button" data-feature="miyoushe-sign" data-job="sign">打卡及签到</button>
+      </div>
+      <p id="sign-accounts"></p>
+    </section>
+    <section data-page="sign" data-workbench-view="settings" hidden>
+      <h2>签到设置</h2>
+      <form id="settings">
+        <label class="check"><input name="auto_sign" type="checkbox"> 每日社区打卡及国服游戏签到</label>
+        <div class="fields">
+          <label>签到时间 <input name="sign_at" type="time" required></label>
+          <label>签到时间抖动（分钟） <input name="sign_jitter_minutes" type="number" min="0" max="120" required></label>
+          <label>时区 <input name="timezone" required maxlength="100" list="timezones"></label>
+          <datalist id="timezones"><option>Asia/Shanghai</option><option>Asia/Taipei</option><option>UTC</option></datalist>
+        </div>
+        <button type="submit">保存设置</button>
+      </form>
+    </section>
+
+    <section data-page="sign" data-workbench-view="daily" class="page-primary" hidden>
+      <h2>今日签到结果</h2>
+      <div id="sign-report" class="records"></div>
+    </section>
+    <nav data-page="redeem" class="plugin-view-switch" aria-label="兑换码视图" hidden>
+      <button type="button" data-workbench-tab="daily" aria-pressed="true">日常</button>
+      <button type="button" data-workbench-tab="settings" aria-pressed="false">设置</button>
+    </nav>
+    <section data-page="redeem" data-workbench-view="daily" class="page-overview" hidden>
+      <h2>兑换概况</h2>
+      <div id="code-summary" class="stats-summary"></div>
+    </section>
+    <section data-page="redeem" data-workbench-view="settings" hidden>
+      <h2>兑换设置</h2>
+      <form id="redeem-settings">
+        <label class="check"><input name="auto_redeem" type="checkbox"> 自动兑换新码</label>
+        <label class="check"><input name="github_codes" type="checkbox"> 同时检查 GitHub 补充码表</label>
+        <label>检查方式
+          <select name="scan_mode">
+            <option value="interval">按间隔轮询</option>
+            <option value="daily">每天定时</option>
+          </select>
+        </label>
+        <label id="scan-interval">兑换码轮询间隔（分钟） <input name="scan_minutes" type="number" required min="5" max="1440"></label>
+        <label id="scan-daily" hidden>每日检查时间 <input name="scan_at" type="time" value="09:00" disabled></label>
+        <p id="redeem-timezone"></p>
+        <button type="submit">保存设置</button>
+      </form>
+    </section>
+    <section data-page="redeem" data-workbench-view="daily" class="page-primary" hidden>
+      <h2>手动兑换</h2>
+      <div class="actions">
+        <button class="secondary" type="button" data-job="scan" data-feature="genshin-redeem" hidden>查找并兑换</button>
+      </div>
+      <form id="redeem" data-feature="genshin-redeem" hidden>
+        <label>账号 <select name="uid" required></select></label>
+        <label>国服兑换码 <textarea name="codes" required maxlength="1024" spellcheck="false"
+          placeholder="最多 20 个，可用逗号、空格或换行分隔"></textarea></label>
+        <label class="check" id="redeem-retry" hidden>
+          <input name="retry_uncertain" type="checkbox" autocomplete="off" disabled> 已核实未兑换，允许重试待核实的兑换码
+        </label>
+        <button type="submit">兑换</button>
+      </form>
+    </section>
+
+    <section data-page="redeem" data-workbench-view="daily" class="page-primary" hidden>
+      <h2>已保存兑换码</h2>
+      <div class="actions">
+        <button type="button" class="secondary" data-feature="genshin-redeem" data-job="history" hidden>刷新历史兑换码</button>
+        <label class="check"><input id="hide-expired-codes" type="checkbox"> 隐藏已过期</label>
+      </div>
+      <p id="codes-empty" hidden>暂无保存记录</p>
+      <div id="saved-codes" class="code-list" hidden></div>
+    </section>
+    <section data-page="stats" class="stats-overview" hidden>
+      <div class="stats-heading"><h2>今日签到</h2><span id="busy"></span></div>
+      <div id="stats-summary" class="stats-summary"></div>
+      <nav class="stats-tabs" aria-label="统计与日志视图">
+        <button type="button" data-stats-tab="today" aria-pressed="true">今日明细</button>
+        <button type="button" data-stats-tab="trends" aria-pressed="false">历史统计</button>
+        <button type="button" data-stats-tab="logs" aria-pressed="false">运行日志</button>
+      </nav>
+    </section>
+    <section data-page="ai" hidden>
+      <h2>AI 账号</h2>
+      <div id="credit-accounts" aria-busy="true">
+        <p class="muted">正在读取 AI 账号…</p>
+      </div>
+      <p id="credit-read-status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
+      <button id="retry-credit" class="secondary" type="button" hidden>重试读取 AI 账号</button>
+      <details class="workbench-disclosure">
+        <summary>导入账号</summary>
+        <form id="credit-import">
+          <label>平台与版本 <select name="variant" required></select></label>
+          <div id="credit-fields" class="fields"></div>
+          <div class="actions">
+            <button type="submit">验证并导入</button>
+            <button id="credit-auth" class="secondary" type="button" hidden>官方在线授权</button>
+          </div>
+        </form>
+        <div id="credit-qr" hidden>
+          <img id="credit-qr-image" width="200" height="200" alt="AI 平台授权二维码">
+          <p><a id="credit-link" target="_blank" rel="noopener noreferrer">打开官方授权页面</a></p>
+          <button class="secondary" id="credit-close" type="button">关闭</button>
+        </div>
+      </details>
+    </section>
+    <section data-page="ai" hidden>
+      <h2>自动签到设置</h2>
+      <form id="credit-settings">
+        <label>签到时间（北京时间） <input name="checkinTime" type="time" required></label>
+        <label>签到时间抖动（分钟） <input name="jitterMinutes" type="number" min="0" max="120" required></label>
+        <label>额度刷新间隔（分钟） <input name="refreshMinutes" type="number" min="5" max="1440" required></label>
+        <label class="check"><input name="catchup" type="checkbox"> 错过计划时间后在当天补跑</label>
+        <button type="submit">保存设置</button>
+      </form>
+    </section>
+    <section data-page="stats" data-stats-view="today" hidden>
+      <div class="stats-heading"><h2>签到结果</h2><span id="report-count"></span></div>
+      <div id="today-report" class="records"></div>
+    </section>
+    <section data-page="stats" data-stats-view="trends" hidden>
+      <h2>最近七天</h2>
+      <p id="redeem-count"></p>
+      <table>
+        <thead><tr><th>日期</th><th>成功</th><th>已完成</th><th>失败</th><th>跳过</th></tr></thead>
+        <tbody id="mi-stats"></tbody>
+      </table>
+    </section>
+    <section data-page="stats" data-stats-view="trends" data-feature="ai-checkin" hidden>
+      <h2>AI 签到统计</h2>
+      <table>
+        <thead><tr><th>北京时间</th><th>确认领取次数</th></tr></thead>
+        <tbody id="ai-stats"></tbody>
+      </table>
+    </section>
+    <section data-page="stats" data-stats-view="logs" hidden>
+      <div class="stats-heading"><h2>工作台运行日志</h2><span id="activity-count"></span></div>
+      <label class="log-search">搜索日志 <input id="log-search" type="search" placeholder="关键词" maxlength="200"></label>
+      <p id="latest-activity" class="stats-meta"></p>
+      <ol id="activity"></ol>
+      <p id="activity-empty" hidden>暂无运行日志</p>
+    </section>
+    <section data-page="stats" data-stats-view="logs" data-feature="ai-checkin" hidden>
+      <h2>AI 最近签到结果</h2>
+      <ol id="ai-log" class="records"></ol>
+    </section>
+    <section data-page="mail" hidden>
+      <h2>SMTP 邮件</h2>
+      <p id="mail-read-error" role="status" hidden></p>
+      <button id="retry-mail" class="secondary" type="button" hidden>重试读取邮件设置</button>
+      <form id="mail" inert aria-busy="true">
+        <label class="check"><input name="enabled" type="checkbox"> 每日签到结果邮件</label>
+        <label class="check"><input name="redeem_enabled" type="checkbox" checked> 新兑换码及兑换结果邮件</label>
+        <label id="mail-daily-format" hidden>日报格式
+          <select name="daily_format"><option value="text">纯文本</option><option value="html">HTML</option></select>
+        </label>
+        <details class="workbench-disclosure" id="mail-policy-details" hidden>
+          <summary id="mail-policy-summary">通知策略</summary>
+          <fieldset id="mail-delivery-policy" aria-labelledby="mail-policy-summary" disabled>
+            <div class="fields">
+              {% for event, label in [
+                ('signin.daily', '签到日报'), ('genshin-redeem.result', '兑换结果'),
+                ('game-updates.release', '游戏版本提醒'), ('genshin-events.new', '新活动'),
+                ('genshin-events.start', '活动开始'), ('genshin-events.end', '活动截止')
+              ] %}
+              <label>{{ label }}
+                <select data-mail-event="{{ event }}">
+                  <option value="all">全部</option>
+                  <option value="important">仅重要</option>
+                  <option value="off">关闭</option>
+                </select>
+              </label>
+              {% endfor %}
+              <label>静默开始（UTC+8）<input type="time" name="quiet_start"></label>
+              <label>静默结束（UTC+8）<input type="time" name="quiet_end"></label>
+            </div>
+          </fieldset>
+        </details>
+        <div class="fields">
+          <label>SMTP 主机 <input name="host" placeholder="smtp.example.com"></label>
+          <label>端口 <input name="port" type="number" value="465" required min="1" max="65535"></label>
+          <label>加密方式 <select name="security"><option value="tls">TLS</option><option value="starttls">STARTTLS</option></select></label>
+          <label>SMTP 用户名 <input name="username" autocomplete="off"></label>
+          <label>授权码或密码 <input name="password" type="password" autocomplete="new-password"></label>
+          <label>发件地址 <input name="sender" type="email"></label>
+        </div>
+        <label>收件地址 <textarea name="recipient" rows="3" maxlength="8192" spellcheck="false"
+          autocomplete="off" autocapitalize="none" placeholder="admin@example.com&#10;alerts@example.com"></textarea></label>
+        <label class="check"><input name="clear_password" type="checkbox"> 清除已保存的授权码</label>
+        <div class="actions">
+          <button type="submit">保存邮件设置</button>
+          <button id="test-mail" class="secondary" type="button">发送测试邮件</button>
+        </div>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh-CN"{% if platform %} data-platform="{{ platform }}"{% endif %}><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="local-token" content="{{ token }}">
+<title>游戏版本提醒 · TaskDock</title>
+<link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}"><link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+<link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='updates.css', v=asset_version) }}">
+<script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script><script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+<script src="/static/request.js?v={{ asset_version }}" defer></script>
+<script src="{{ url_for('static',filename='updates.js', v=asset_version) }}" defer></script></head><body>
+<header><h1>游戏版本提醒</h1></header>
+<main class="updates-layout" data-plugin-views>
+<div class="updates-view-bar">
+  <div class="plugin-view-switch" role="group" aria-label="游戏版本提醒视图">
+    <button type="button" data-plugin-view="daily" aria-pressed="true">概览</button>
+    <button type="button" data-plugin-view="settings" aria-pressed="false">设置</button>
+  </div>
+  <p id="status" role="status"></p>
+</div>
+<section data-plugin-panel="daily">
+<div class="section-heading"><h2>版本排期</h2><div class="actions">
+  <select id="filter" aria-label="按游戏筛选"><option value="">全部游戏</option></select>
+  <button type="button" id="sync" form="settings" disabled><i data-lucide="refresh-cw"></i>检查公告</button>
+</div></div>
+<div id="releases"></div></section>
+<section data-plugin-panel="daily"><h2>提醒记录</h2><div id="history"></div></section>
+<section data-plugin-panel="settings" hidden><div class="section-heading"><h2>游戏通知</h2><span class="muted">UTC+8</span></div>
+<form id="settings"><div id="games" class="game-settings"></div>
+<fieldset class="reminder-settings"><legend>提醒设置{% if platform %}（两平台共用）{% endif %}</legend>
+<label class="lead-setting">更新前 <input type="number" name="lead_hours" aria-label="提前提醒小时数"
+  min="1" max="{{ max_lead_hours }}" step="1" required disabled> 小时提醒</label>
+<label class="check"><input type="checkbox" name="email" disabled>发送提醒邮件</label></fieldset>
+<label class="mail-recipients">专用收件人 <textarea name="recipients" rows="3" maxlength="8192" spellcheck="false"
+  autocomplete="off" placeholder="每行一个邮箱，留空使用默认收件人" disabled></textarea></label>
+<div class="actions"><button type="submit" id="save" disabled><i data-lucide="check"></i>保存设置</button></div>
+</form></section>
+</main><div id="notifications" aria-live="polite"></div>
+<dialog id="announcement"><div class="section-heading"><h2 id="announcement-title"></h2>
+<button type="button" id="close-announcement" aria-label="关闭公告" title="关闭"><i data-lucide="x"></i></button></div>
+<pre id="announcement-body"></pre><a id="official-link" target="_blank" rel="noopener noreferrer">官方来源</a></dialog>
+</body></html>

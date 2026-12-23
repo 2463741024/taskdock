@@ -1,0 +1,12 @@
+{
+  "id": "miyoushe-account",
+  "version": "1.1.7",
+  "title": "米游社账号",
+  "description": "管理米游社账号，支持扫码登录、短信登录和导入 Cookie。",
+  "api": 1,
+  "framework": {"min": "2.6.1"},
+  "navigation": {"group": "miyoushe", "group_title": "米游社"},
+  "icon": "users",
+  "nav_rank": 10,
+  "requires": []
+}

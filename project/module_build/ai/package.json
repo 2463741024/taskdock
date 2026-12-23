@@ -1,0 +1,20 @@
+{
+  "name": "credit-dock-server",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "setup": "node build.mjs setup",
+    "bundle": "node build.mjs bundle",
+    "build": "node build.mjs build",
+    "test": "npm run build && node --test ../../../tests/ai/*.mjs"
+  },
+  "dependencies": {
+    "zod": "^4.6.6"
+  },
+  "devDependencies": {
+    "@types/node": "^24.10.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>原神活动通知 · TaskDock</title>
+  <link rel="icon" href="/static/taskdock.svg?v={{ asset_version }}" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='events.css', v=asset_version) }}">
+  <script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script>
+  <script src="/static/vendor/lucide.min.js?v={{ asset_version }}" defer></script>
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='events.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <header><h1>原神活动通知</h1></header>
+  <main class="events-layout" data-plugin-views>
+    <div class="plugin-view-switch" role="group" aria-label="原神活动视图">
+      <button type="button" data-plugin-view="daily" aria-pressed="true">日常</button>
+      <button type="button" data-plugin-view="settings" aria-pressed="false">设置</button>
+    </div>
+    <section class="events-summary" data-plugin-panel="daily">
+      <div><span>进行中</span><strong id="active-count">0</strong></div>
+      <div><span>即将开始</span><strong id="upcoming-count">0</strong></div>
+      <div><span>时间待确认</span><strong id="unknown-count">0</strong></div>
+      <div><span>通知记录</span><strong id="notice-count">0</strong></div>
+    </section>
+    <section data-plugin-panel="daily">
+      <div class="events-heading"><h2>活动日程</h2>
+        <button id="sync" type="button"><i data-lucide="refresh-cw"></i><span>同步</span></button>
+      </div>
+      <div id="sources" class="event-sources"></div>
+      <div class="event-filters">
+        <label>分类<select id="category"><option value="">全部分类</option><option value="game">游戏内活动</option><option value="web">网页活动</option><option value="gacha">祈愿</option><option value="community">社区活动</option></select></label>
+        <label>状态<select id="phase"><option value="open">未结束</option><option value="all">全部状态</option><option value="active">进行中</option><option value="upcoming">即将开始</option><option value="version">按版本开放</option><option value="permanent">永久开放</option><option value="unknown">时间待确认</option><option value="ended">已结束</option></select></label>
+        <label class="event-search">搜索<input id="search" type="search" placeholder="搜索活动名称"></label>
+      </div>
+      <div id="events" aria-live="polite"></div>
+      <p class="muted">国服 · UTC+8</p>
+    </section>
+    <section class="event-bottom" data-plugin-panel="daily">
+      <h2>通知记录</h2>
+      <div id="notices" class="event-notices" aria-live="polite"></div>
+    </section>
+    <section data-plugin-panel="settings" hidden>
+        <h2>订阅设置</h2>
+        <form id="settings" inert aria-busy="true">
+          <fieldset><legend>活动分类</legend><div class="event-checks">
+            <label class="check"><input type="checkbox" name="game">游戏内活动</label>
+            <label class="check"><input type="checkbox" name="web">网页活动</label>
+            <label class="check"><input type="checkbox" name="gacha">祈愿</label>
+            <label class="check"><input type="checkbox" name="community">社区活动与抽奖</label>
+          </div></fieldset>
+          <fieldset><legend>提醒时机</legend><div class="event-checks">
+            <label class="check"><input type="checkbox" name="notify_new">新活动</label>
+            <label class="check"><input type="checkbox" name="notify_start">活动开始</label>
+            <label class="check"><input type="checkbox" name="notify_end">即将结束</label>
+          </div></fieldset>
+          <div class="fields">
+            <label>结束前（小时）<input type="number" name="end_hours" min="1" max="168" required></label>
+          </div>
+          <div class="event-checks event-switches">
+            <label class="check"><input type="checkbox" name="auto_sync">每日 09:00、18:00 自动检查（UTC+8）</label>
+            <label class="check"><input type="checkbox" name="email">发送提醒邮件</label>
+          </div>
+          <label class="mail-recipients">专用收件人 <textarea name="recipients" rows="3" maxlength="8192" spellcheck="false"
+            autocomplete="off" placeholder="每行一个邮箱，留空使用默认收件人"></textarea></label>
+          <p id="delivery" class="muted"></p>
+          <div class="actions"><button type="submit"><i data-lucide="check"></i>保存设置</button></div>
+          <p id="settings-result" role="status"></p>
+        </form>
+    </section>
+  </main>
+  <div id="notifications" class="event-toasts" aria-live="polite"></div>
+  <dialog id="announcement-dialog" aria-labelledby="announcement-title">
+    <h2 id="announcement-title"></h2>
+    <p id="announcement-body" aria-live="polite"></p>
+    <form method="dialog" class="actions">
+      <a id="announcement-official" target="_blank" rel="noopener noreferrer"></a>
+      <button autofocus>关闭</button>
+    </form>
+  </dialog>
+  <dialog id="retry-dialog">
+    <form method="dialog">
+      <h2>重新发送通知</h2>
+      <p>此前发送结果不明确，请先检查收件箱。继续重试可能收到重复邮件。</p>
+      <div class="actions"><button value="cancel">取消</button><button value="confirm">已核实，重试</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

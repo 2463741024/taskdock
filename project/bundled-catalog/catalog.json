@@ -1,0 +1,18 @@
+{
+  "modules": [
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.19",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.4"
+      },
+      "icon": "layout-dashboard",
+      "nav_rank": 20,
+      "sha256": "038214f5e45d18efbdf0e62d94bfafd0736ce9007e672461e2f552d3bf043769",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    }
+  ]
+}

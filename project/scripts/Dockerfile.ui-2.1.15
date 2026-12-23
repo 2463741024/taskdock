@@ -1,0 +1,6 @@
+ARG BASE=taskdock:2.1.14
+FROM ${BASE}
+WORKDIR /app
+COPY module_runtime.py framework_releases.py ./
+COPY static/ ./static/
+COPY templates/index.html ./templates/index.html

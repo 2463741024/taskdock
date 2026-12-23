@@ -1,0 +1,10 @@
+{
+  "id": "service-monitor",
+  "version": "1.0.9",
+  "title": "服务监控",
+  "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。",
+  "api": 1,
+  "requires": [],
+  "icon": "activity",
+  "framework": {"min": "2.8.1"}
+}

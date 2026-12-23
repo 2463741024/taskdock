@@ -1,0 +1,129 @@
+:root:not(.taskdock-plugin) {
+  color-scheme: light;
+  font: 15px/1.55 "Microsoft YaHei UI", "Noto Sans SC", system-ui, sans-serif;
+  color: #243033;
+  background: #f2f1eb;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+header {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 2.4rem max(1.2rem, calc((100vw - 70rem) / 2));
+  padding-bottom: 1.4rem;
+}
+h1, h2, p { margin-top: 0; }
+h1 { margin-bottom: 0; font-size: 2rem; letter-spacing: 0; }
+h2 { margin-bottom: .25rem; font-size: 1.1rem; }
+.eyebrow {
+  margin-bottom: .25rem;
+  color: var(--muted, #6c7779);
+  font-size: .76rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+a { color: var(--accent, #356d68); font-weight: 650; }
+main {
+  width: min(70rem, calc(100% - 2.4rem));
+  margin: 0 auto;
+  padding-bottom: 3rem;
+}
+section {
+  margin-bottom: .9rem;
+  padding: 1.2rem;
+  border: 1px solid var(--line, #d8d8cf);
+  border-radius: 8px;
+  background: var(--surface, #faf9f4);
+}
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 0;
+  overflow: hidden;
+}
+.summary div { padding: 1rem 1.2rem; border-right: 1px solid var(--line, #deded5); }
+.summary div:last-child { border-right: 0; }
+.summary span { display: block; color: var(--muted, #6c7779); font-size: .82rem; }
+.summary strong { display: block; margin-top: .2rem; font-size: 1.15rem; }
+.section-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.section-heading p { margin-bottom: 0; color: var(--muted, #657174); }
+form { display: grid; gap: .8rem; }
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .8rem 1rem;
+}
+label { display: grid; gap: .3rem; color: var(--text, #465255); font-size: .86rem; font-weight: 650; }
+label.check { display: flex; align-items: center; gap: .45rem; font-weight: 500; }
+input {
+  width: 100%;
+  min-height: 2.35rem;
+  padding: .45rem .6rem;
+  border: 1px solid var(--line, #bfc5c1);
+  border-radius: 5px;
+  color: var(--text, #1f2b2e);
+  background: var(--surface, #fff);
+  font: inherit;
+}
+input[type="checkbox"] { width: 1rem; min-height: 1rem; accent-color: var(--accent, #3f7771); }
+button {
+  min-height: 2.3rem;
+  padding: .42rem .8rem;
+  border: 0;
+  border-radius: 5px;
+  color: var(--primary-text, #fff);
+  background: var(--primary-bg, #2f6762);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 650;
+}
+button.secondary {
+  border: 1px solid var(--line, #bfc5c1);
+  color: var(--text, #334144);
+  background: var(--surface, #fff);
+}
+button.danger { color: var(--error, #a3483f); }
+button:disabled { cursor: wait; opacity: .58; }
+#message { min-height: 1.4em; margin-bottom: 0; color: var(--muted, #657174); }
+#message.error { color: var(--error, #a3483f); }
+.notice {
+  margin-bottom: .8rem;
+  padding: .65rem .75rem;
+  border-left: 3px solid var(--accent, #b5733e);
+  color: var(--text, #724a2c);
+  background: var(--soft, #f7eee4);
+}
+.events { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.event {
+  display: grid;
+  grid-template-columns: 8.5rem 5rem 5.5rem minmax(0, 1fr);
+  gap: .7rem;
+  padding: .6rem 0;
+  border-top: 1px solid var(--line, #e3e3db);
+  color: var(--muted, #657174);
+}
+.event:first-child { border-top: 0; }
+.event strong { color: var(--text, #2e3a3d); }
+.success { color: var(--green, #2e6b58); }
+.failure { color: var(--error, #a3483f); }
+.empty { color: var(--muted, #7a8384); }
+
+@media (max-width: 760px) {
+  header { align-items: start; padding-top: 1.4rem; }
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary div:nth-child(2) { border-right: 0; }
+  .summary div:nth-child(-n+2) { border-bottom: 1px solid var(--line, #deded5); }
+  .fields { grid-template-columns: 1fr; }
+  .section-heading { align-items: stretch; flex-direction: column; }
+  .event { grid-template-columns: 1fr auto; }
+  .event span, .event time { font-size: .82rem; }
+}

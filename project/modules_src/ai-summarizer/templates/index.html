@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="local-token" content="{{ token }}">
+  <title>AI 文本摘要 · TaskDock</title>
+  <link rel="stylesheet" href="/static/ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="/static/plugin-ui.css?v={{ asset_version }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='summary.css', v=asset_version) }}">
+  <script src="/static/plugin-ui.js?v={{ asset_version }}" defer></script>
+  <script src="/static/request.js?v={{ asset_version }}" defer></script>
+  <script src="{{ url_for('static', filename='summary.js', v=asset_version) }}" defer></script>
+</head>
+<body>
+  <header><h1>AI 文本摘要</h1></header>
+  <main class="summary-layout">
+    <form id="summary-form" method="post" autocomplete="off">
+      <label for="source">原文</label>
+      <textarea id="source" rows="10" maxlength="{{ max_text }}" required></textarea>
+      <label class="opt-in"><input id="opt-in" type="checkbox" aria-describedby="ollama-privacy"{% if not approved_models %} disabled{% endif %}>
+        同意本次将完整原文发送至 TaskDock 服务器上的 Ollama
+      </label>
+      <p id="ollama-privacy">{% if approved_models %}部署管理员必须关闭 Ollama 云功能并阻止 Ollama 外连。TaskDock 无法验证这些设置。{% else %}部署未启用 Ollama 摘要。{% endif %}</p>
+      <div id="model-field" hidden>
+        <label for="model">部署批准的本地模型</label>
+        <select id="model" disabled>
+          {% for model in approved_models %}
+          <option value="{{ model }}">{{ model }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="summary-actions">
+        <button id="submit" type="submit">生成摘录</button>
+        <button type="reset">清空</button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <section id="result" hidden>
+      <h2>摘要结果</h2>
+      <p id="output"></p>
+    </section>
+  </main>
+</body>
+</html>

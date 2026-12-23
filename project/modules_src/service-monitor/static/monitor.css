@@ -1,0 +1,31 @@
+:root:not(.taskdock-plugin) { color-scheme: light dark; font: 15px system-ui, sans-serif; }
+body { margin: 0; background: var(--bg, Canvas); color: var(--text, CanvasText); }
+:root:not(.embedded) body { padding: 1.25rem 0; }
+:root:not(.embedded) body > header,
+:root:not(.embedded) main.monitor-layout {
+  box-sizing: border-box;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+.monitor-layout { display: grid; grid-template-columns: minmax(0, 1fr); }
+h1 { font-size: 1.65rem; }
+h2 { font-size: 1.15rem; }
+form { display: flex; gap: .75rem 1rem; align-items: end; flex-wrap: wrap; }
+label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; min-width: 0; max-width: 100%; }
+label:has(input[type="checkbox"]) { display: flex; align-self: center; }
+select { max-width: min(28rem, 100%); min-width: 0; }
+input[type="number"] { width: 7rem; max-width: 100%; }
+button, select, input { font: inherit; }
+button, select, input[type="number"] { padding: .35rem .55rem; }
+.table { overflow-x: auto; }
+table { width: 100%; min-width: 36rem; table-layout: fixed; border-collapse: collapse; }
+.target-column { width: 32%; }
+th, td {
+  padding: .6rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line, GrayText);
+}
+td button { margin: .125rem; }
+#message { min-height: 1.4rem; }

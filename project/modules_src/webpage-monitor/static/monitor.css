@@ -1,0 +1,14 @@
+:root.taskdock-plugin main.monitor-layout { columns:1; }
+.monitor-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.monitor-heading h2 { margin:0; }
+.monitor-row { padding:14px 0; border-bottom:1px solid var(--line); }
+.monitor-row h3,.monitor-row p { overflow-wrap:anywhere; }
+.monitor-row > div:first-child { display:flex; align-items:start; justify-content:space-between; gap:12px; }
+.monitor-row > div:first-child span { flex:none; white-space:nowrap; }
+.monitor-meta { color:var(--muted); font-size:12px; }
+#editor { width:min(640px,calc(100vw - 32px)); box-sizing:border-box; }
+#editor .fields { grid-template-columns:1fr 1fr; }
+:root.taskdock-plugin .check { display:flex; align-items:center; gap:8px; min-height:34px; }
+#notifications { position:fixed; right:16px; bottom:16px; z-index:20; max-width:min(360px,calc(100vw - 32px)); }
+.toast { padding:12px 16px; margin-top:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--text); box-shadow:0 4px 16px #0002; overflow-wrap:anywhere; }
+@media(max-width:640px) { #editor .fields { grid-template-columns:1fr; } }

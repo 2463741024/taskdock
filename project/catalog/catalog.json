@@ -1,0 +1,4049 @@
+{
+  "modules": [
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "c14445d1a105d57fbd81326e9150a6e7cf7e79eb94825a5964c15cd06b166e92",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "sha256": "ae7e35c337298ab7f3fa51068580f07f9112257f16b13c5c2ddfcea1946d2cd6",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "code-discovery",
+      "title": "国服兑换码采集",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "f76499970f71526aca29ce277224017755810c3d6fb992b7a345d83be201f7d9",
+      "description": "从米游社官方来源查找并保存原神、星穹铁道和绝区零国服前瞻兑换码。",
+      "retired": true
+    },
+    {
+      "id": "code-redemption",
+      "title": "兑换码兑换",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "dda3f5b7ce93430ed565fb326ce30790688828326c3b96c886ec145304bff093",
+      "description": "为已授权的游戏角色手动兑换或自动使用新兑换码，并记录逐角色结果。",
+      "retired": true
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "86f147c4407f8a522f0aa844b2b07fec4138df05962c0bb2349c3c2f4d8b7f9e",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "be3658d10508b09650da65bec5c60fcbfc3f496d24280cf67c45480ccd2374c3",
+      "description": "提供扫码、短信和 Cookie 登录，管理米游社账号及绑定角色。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "0b85604d6cf73ac3d0fea34a58f514272b8e04bef9f77c991c3d0b50ed5c7629",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "95b5e4af161234f0efe963776b15e23ac1b19acd0d56f600bab7d50185021197",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "sha256": "0be52551f1fb8bc26521e69ffcc94f590f689910dc76d7121c4d589318a591eb",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.2",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "5f726357a2ab6004b30301840d2f0744cac42fa5fa5c43e34450b2d7e8f55ec0",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "sha256": "3f4a621d136dcea1e8569466b19d667846ab603a81d7c9d4a806536bdd90d333",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "sha256": "356da04e2fcb072dec1d3a0991e12cac6e2ca69790755160d044c305661661c5",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "sha256": "4cbb5f0407e95cff9f4e22a22d2dbb5fa58efc3879803bfd21d1d10a199bf9e3",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "sha256": "cf0383196d635e09417fdd44caff0be77aad4beb26917777d636b6bff7a1db67",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。",
+      "retired": true
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "sha256": "cc6c3faa750bef5692d7a08ab19a2a4eab703fc38397fc82a092bf555dbdf283",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。",
+      "retired": true
+    },
+    {
+      "id": "miyoushe-verification",
+      "title": "米游社验证助手",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "automation-workspace",
+        "miyoushe-sign"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.5",
+          "max": "2.0.0"
+        },
+        "miyoushe-sign": {
+          "min": "1.0.1",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "7fe708e9b7c00ebda91a026bb91c8f4564a9417d159c3461fb604b9f2351b5d2",
+      "description": "列出待人工验证的社区打卡和角色签到项目，完成官方验证后可逐项重试。",
+      "retired": true
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "sha256": "bcfaff574681ef333c0fd11ec82d628a53bd1cf130ac167acdab2363e0aab931",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "sha256": "821e6d40a2ee0dc41b8f10aaea8e162911d6c43eb9c9bdf308729f91887a5e9f",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.6",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "c2a56b6a66a4e5b27aa12a4b34b061d98387eab37ff6843c8ec87013c8e4e6f2",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "sha256": "509ee666bb0925de93b304f196d162bbb3d0ea844e2d0296f88365ccfdc8aae7",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "sha256": "47d3cddb88d078e6b41df64d58d0245aba4650974bd5b417b1f83a23b6a0950e",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "sha256": "9f72a7764fa57e6d59756757deac5ef2cca3012074e3ed62606f3a2da278221e",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.7",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "d60dd29debf77a131cf0c61806614ff4d85d6eeed69578ec24474d2fefc2d5d8",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "sha256": "6c1dba5ee7d1701b76fa0ce6f155ead0a160f85676aeb865df8b807be3f26c68",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [
+        "automation-workspace"
+      ],
+      "requires_versions": {
+        "automation-workspace": {
+          "min": "1.0.8",
+          "max": "2.0.0"
+        }
+      },
+      "sha256": "2e31d00485333afcc0b33818c805ccac86b6fc8dba995cd2311b22a6de769c7f",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "sha256": "0754029a6fd3885526eb8edec41c03f978b8e7974ad2a7b6c92bb8d025bdfd29",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.0.0"
+      },
+      "sha256": "c9969e960c98568dd929bd3f3154e32bf70b699fa6e60755a582b6f1d1b22f60",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.0",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=11,<13"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "be097a5e832c2a7ac1660650a9cc77b964ff97edd7b87485405d0d1976e0c698",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.0.0"
+      },
+      "sha256": "f52dfffa5ffa3b8a0d8c8280701b993e6ea365fed37d4fa8810cdf56f98f1556",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.0.0"
+      },
+      "sha256": "e43e1a1b00554635b006d9dc02c23231a5ce5c19da88a2d7804926128380a327",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "97eb58f2e45b1f8afc37e09907f019dd3d3890534f299f83421289b7073544bb",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "38e3df4ef69ba1224a9f048b10bdbadcf638e4969d44747699abefd0b00c5c76",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "02f1f61d6bfa1901e89e40435c09cda1a9022c7a445720fbfe9dfe17d5553d36",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "36d6b86e114f4bc4c190afdafe6245828ad75aba89f30766a304124e53d72121",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "e8b3d26f9028c1fa3ba5847df14a6317a70eefab9d816e59be4aea1afbfb884b",
+      "description": "提供扫码、短信和 Cookie 登录，管理米游社账号及绑定角色。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "4d1d7727b482f0fb64adffedf3d10c0c02f0abdca1e393716652ec6cb20e1fc7",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "1701dedb1aab177dacc2f57cb2aa71bb15f9f441fac1d16247a2619ec95bf021",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "30283ff62dce9cb86d9ba90b890d86401365453148ab2bf30e7e57eb0af55f51",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "742ce27c556879d32e6622f6cf8fbc9f6f2795322c5b937d709ab8616ed2f3f9",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "b67c36ee68866624e7e5da5095a5c09a751bc05f3cdb5b62215a16d5844575c8",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "15ab1f9a92aae31887775f7233221b6c0c630cbf26fc9d937a177c1f474a2d14",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.2.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "2f32c41c17dc207ab3649f73941c6765dd80bef3cbc59f8c16a136fd2028b862",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "9d42ab9569212a5fd2d67a9fcc5ce67601825b97618aa047573c2a4f3a457712",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "6be0cd2b325d707db746eda24e63580cc06d583c064099bca94a33807b3d4b8b",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "afbf3214e847a0155b71d49527d8e97e4a4f0b82720d09c068927a124243ef49",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "9ea8484448508569a19781ebd7d16b2bfaf1083433f6a25f606ce720635dac65",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "a907d8e27a11d6e3d78db57efd3f080010a9ade1ba81f55058d9ab3e197e0c93",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "402e9bb66d342271016a258e1e98800146380f12b5d27c35a2ebf6679a7afee6",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "80a5611c9b0f58a283237e8e9942c357917577f5487493f4e8d889d7cbbb8968",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.2.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "85ef55a97f260534d5730c6585465a194c4b91107fa8d349763dc55a356b451c",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "509a26a5c84bd147f772f4452ba0a8da68b0635d201734da369a1b52f772e0d8",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "e58a753d728ad42e461e333bd2673d39be1b6932924b4f62a0ae2d51d5b7a97e",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.2.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "91dfc3c61ceff7ea44bf699e6e6076bedf9a020366da02119e0935962dd35717",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "fd2907f2f4d12bf3ad39253405bb666bdf5d3665ada7b20fb8da79f5ca8c938c",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "4a5e4e67ab4594506e1038e6b4559a2480e50a67a59cc0de9052de54e504ff5c",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "2aeb6c9e2a786627fe014e70a14637dc0e03d67723ea8ceb5327c53a3741827a",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.0",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "62041dab97d63b96a25fdee1d6a87455be5ba173e6291d0e8b1943a4dc9e546e",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "fbcc1f47a7a1c9d666affa44551f4c5a67ac2831ee0d1c29c2c262d353e1b8b6",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "eac07657339f3e7314130ca229d690b79885d0465a08b76de3875701c1376761",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "10ef98a0ed02d4a95bd4a1065f7e795e22e4d8df40f52246b38363f450063510",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "f9266df79ef79dd0ca134da6e0921ad48cc881ff66368dedcbfb167d60b910df",
+      "description": "提供扫码、短信和 Cookie 登录，管理米游社账号及绑定角色。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "1a27dee26f13cc607a6910177bf3b2caf8831aa52a5e2c11c8121c4273d08f38",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.1",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "1f4f318dbd7bfb47663f28fec64b2908feacdd48dfd307db74dcae6f2642d252",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.2.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "0a18bb3be3a571e7a8117e8a115e504d44bbe6d56392154b4b8eba52ba2cd653",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.3.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "31603bbe2c2f8d923f426b5d0fd0b02f9f27c928af987ab0da18a4fc3f5b10e6",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.2.0",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "00d233fe20f9bf560ce8c5bf67ee10c6ed8dd5040c0ad11e64bfa2f65f9e0ce5",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "7ac18e6beb053a871b48ddbce2e72e1d895e3aef33da687cc66f7842b2e56ce8",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "5d18ac5ffd41fd980109e66b53016c2d1b2edfaf4675892e5a0a2b2b1f8a2636",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "33f56a4b2aaba6bb411386af9a14e453da915e8bb17980dec0152f3c44cd9f14",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "6dc0f8024e5944e89198303a9ddaff48d25bc0de19d60c159bd9f7a74d9dfd15",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "9659d7fccfab88e0601d2a93a1d08b3a56bf66079e414fc5e21de51061c7e523",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "b20c3ddbd45131d6cfa7d209259dfd24ac70d78fca728f296ef08856f060eb03",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "cf9ef31c8b7937d26224bb12b02e17258733ea36e991a3584f9a658c7dc6564e",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "原神实时便笺",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "2502ed694cc784c891892ab0d2dd1247a7bc7765560a60388427692a98df2539",
+      "description": "查看国服原神树脂与预计回满时间，可选回满前提醒；账号凭据由米游社账号模块管理。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.0",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "a771e48b588af7c9991bc63eba3579902b6f500612cb00d1cb45b7562b768fcb",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "fb26e56506a8e56afaeed363b1222b6a80dc7e32fa9350e91b5904c53a0ff1b1",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "7715b546d765e14a81e8e21465d7d6d8a09f9bb311210b2a8b7cebcbd711eaff",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "92136527e3622226513c3c75962c7324ac1684b5209a06e7d2a8cab277fb1026",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "原神实时便笺",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "0b2b801e17d10d87e27c07887542af5b81ed7c2bcea9164390379cd58814fb0c",
+      "description": "查看国服原神树脂与预计回满时间，可选回满前提醒；账号凭据由米游社账号模块管理。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "ed93fbbcc6aaffa472e4aec66362b80a0d42a35341fe5970aee0894745ca00ab",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.1",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "318f4e4222913d205f6503dd5bdb1968d2ebf4f1bce909f6bee66c9959d8a2a3",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "28a1ae3cb7c1f8c51121b5a4ada7ae6094712743a7ef8479fb769993afd464d5",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "d3039e6dfc30eede9ab73de2a82d28e18df05a61e0951b6d971aa39d3189d6e1",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "e5a632e73e02b7666457a1debc35a368bdf7e31cf473df4b925bb8251fd73686",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅更新前48小时提醒，可选邮件。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "eac0a8a94d9633326eef3e768c4de590476c50db91534557a2c24d6a0fd85f95",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "58847d56489dc56b9190ed32d15c69ce9a06510dfaf0251e0f35f8f0eadaa8c5",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "390d47f2c3b258d6dbaef75b234fe3a8201225a0a51d9c752d7f8d596dfb7dff",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "bd46764d264272aad44ec73dcb2b16558be6c4e4598489d1d4e85490d6c1ff97",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅更新前48小时提醒，可选邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "aee32c1323031d95f871d20af3c786c2cf0667e258fb94f1ae879a73af7b7bd3",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "原神实时便笺",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "a467b17e258ab70c17f3acc086d216b40d42586d7ad69dec96844a1cad5b5bf4",
+      "description": "查看国服原神树脂与预计回满时间，可选回满前提醒；账号凭据由米游社账号模块管理。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "2832280501e1a9e0e8b9c62a7740fa9075449dd18f72ac98b67e748ecafd6d36",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "13765a8d0181cfe4c7a888943b69bf0fa46fd11f3a4dc5f8912b7d691831eafb",
+      "description": "提供扫码、短信和 Cookie 登录，管理米游社账号及绑定角色。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.0",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "a59a2f802751c845952b625804a2cc629c9f87e2d6baf9daa2a9240bba4a9dee",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "cd85a971895a38b27b98027b9ce01e984332ceea62ff8e3397e54b22796b4d10",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "a61787e9a560d8c99a7e2aa2f75bc0f3e7fa8a31c4aec754f69619729a291917",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "4e1ddf392118dc0ff0cc1537d21b9e4b0e562984b7ab56a8d887a4191527c8bc",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "77bbc0828c7c76caf757c40bfa7cc09b1d4c76cd4742d84b76378d07317f160d",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "67e88d0e8eeabe909eb643fcd338a60c5569455fa3fe1893696e08633cdd4d98",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "5605a1e054d56b863ed1cf8e180cbdfc439ff1f7607f8637d40b5dcda6eaca2a",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "4550c99cce1c641387fdd048965281f30322ec7fa5daa505fee95b8952ecb6b7",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "4313b060748484bb7a8cc25a223ea7f528c46a754fdce8a8e03c3613c07190c1",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "989a0608ac7a89e3129a9d447b2163f47e1f620aaebc23f6ec94da555e52ce84",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "b7a030dff06fc8fed6731062be3c1c9072569ef8372a1ef3ba1f7634277e090e",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "c8bc69151d53b2229bff9381ac840dddeec6e5d4e08242530e1d8efafa6aded6",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "43c3e080b27cf8934015639d5718776fd5f6b08cdfc814641803abef76cc3994",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "30204f6e0a74086f561961485ee66896c4d87fd44fda57145ac0f2b7b5bc801e",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "4838f94d660c13b7a55ce9d0ca640c14c816479fde05c4b16cfa603a5793ab9d",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "e93f1ab1f94965dd09a0f56cde12c9393c3eab7146108de4f45df4e03ffed8f4",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "0d798eb1e9ffc725d31716cb4ed19d0bd56ccbfd3c144a1fca187acf0919dcf0",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "74c51274c2073fad6bf00e12e10ac5b2c048e14a54f902551d042fbc92dddb44",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "1d44c68e91b78780a16f9a1f6164fa2001caba36fa35a0206e0edafe49a038bc",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "2414e43a60ef32ab46db9b24d44038d593e4a79543a798b93016346843d6e642",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "7d0f5605e3371cd6a30c5e9f3f5e7b29c0b196fc9f0400e589324fbcdae9e66d",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "be9204091ec0fa3471c86f4bea350eea71fd08597e2c2da25f4c12d5de4e1e02",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.3",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "9d77f78aa58b4ab02625a970aaf2c4fd3bc51e31535add901bd0ae732a461884",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.3.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "98621d3f01d0a882a4b3a7252efff76bd1deb18e132422d56b533b4ace07356f",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.4",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "62ef6194fa90e8241a7cd0851ee34abeaa20f9536a5e5fe05a5531b412ab028f",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "db902739eecc48a0beca9aea4c45beb0e633663eb24e463cf784bf45eb5e631a",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.5",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "85840b01bc161e288981977a0828ef92d961fc16062a28348d1739743ce04376",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.1",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "5d36e593717f365a59565ae0cd5eaf336447f6c90953f8228ef5957ff9baa664",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "2c69fe499bb7719c05a1f7cc0d341627a7d0c558d017c9ccd18bb5a2d45f53dd",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.7"
+      },
+      "sha256": "f27313c00ba7532e696af2567c540091b9e9a662c5a4e82982743cc7e58bf1ba",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "238dca27efb910301a0883d97e5315d9162ba141a6fe0e6f9ade70f68ad4adf3",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.9"
+      },
+      "sha256": "c489d2c3af40e861995447d7ebb4ccaf64a1b04ae2e08493c0374f40ebd3b01a",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "46f75f63102bd899a19dc8b55707e1417636eb96da485d68e4e4460bdaad3a4a",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "08a4f9ea983f569d2abd586ca9fa713ca6a49f98f2bfc9d622795a62dbe2c33d",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.2",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.1",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "cd3edefd9634eb4b68a6252d156e855bf0e40cdbe4bad97b8ff5632dbf0f34e8",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "2a24170a554773fd443281b821b128732921c46927cca2d6b43b033887126e47",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "coordinator-v1",
+      "sha256": "653ebabe152d06b08499ec5c836979f3506e1dc7777b3510e58f81233e2a43ce",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "sha256": "3e5c87feddeca9edda0376f773eed3793a81f2fdaeefe1fb3b54c913c8a9680f",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.4",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.1",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "a45b71d447636d8dd83396f3a8a383de6fd39e4c11141d721bc75e8ee0b79f84",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "sha256": "e94051ad711e6d3fdc565eb9fa08074857c2cd77de531bb92edb9520723d6f1d",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "3c29622dba1a8bf7325786a7ef02fd2d238bd9dcff1ffc27a3d7985dc2454e2e",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.2"
+      },
+      "sha256": "e7860edd6219f231f270419dd8f7d2864052e1fc96e522cb8be12446aa4f71c3",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.2",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "850d36ea97a59255569d7b99d9912d546ac7590db02ed76030bf9ef6d72551a6",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "959194a4d6026bd6b76fd418d3e6214ef40055d7fba308c9092aee823ff35f28",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.7",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.2",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "c2a61c04816c2aa17881e9c04fac37aebd07b8d38c517290803cbdd541354def",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.4.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "47863f6b37a639cb2d7147ff53dcb9a8fbfbf717e92c9d01300e2a0e05de4087",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.3",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "01aca9c28134e8b78c64bebf765a081f8671611b0382ceb49d62d0b554a4c41d",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.2.0"
+      },
+      "schedule": "coordinator-v1",
+      "sha256": "38b76cac1b33d1139026454525538bda5be9230acaddf18813d0957c0e30307f",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.5"
+      },
+      "sha256": "353b17e34d4f9ea1b144e0cce0b1fd3ecafbae355d7fd0ea20954d15bbd3faf7",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.5.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "28b01ed6004f418d046edc50d460c4173f0c9dbcfd8e1cd09c268cd93aafce0f",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "6a095d40a8f04cc50abb6a2b742d52b3e8191a25d2ce9a4fff578c2bee57d780",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "3cf53e9eb869761fb1ccdca168fa6801ca78754006d6b19b754eeb99873c33bb",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "a9d258a0a130539caaa7411dc8e44cacbce21f660156e552be98dc5e11ee2981",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.12",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "f4109e61e9bf6fa4509afaf47909e533b5cc3269ee9dfea560cb711e73ead7be",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "原神实时便笺",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "6a1240c2fc49c111fbee090ce6c352dda33765409e3f92189431963ee5bb9918",
+      "description": "查看国服原神树脂与预计回满时间，可选回满前提醒；账号凭据由米游社账号模块管理。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.9",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "c8d444a5e96ecdf1a736ab0efcb860108153b88b09cf138ba1568a13d52c638d",
+      "description": "采集并保存原神国服兑换码，登录后可自动兑换新码或手动兑换，结果可单独发送邮件。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.12",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "36f85d631a9e51e7d0259011654d04a3e43680d72d20a93045ecd8eac1fd85e6",
+      "description": "通过 SMTP 发送含失败原因的签到日报，以及单独的兑换码和兑换结果邮件。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "88cc0fed62ea59c8b6f25e6bba85f24dc15c499a41d1cd5179390ee8a6e1bbd2",
+      "description": "提供扫码、短信和 Cookie 登录，管理米游社账号及绑定角色。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.6",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "065ec4e0be8e2bf7e6e1c82d025685e4030d8e76c0ece9c43cc422f922781dd8",
+      "description": "手动或定时执行社区打卡和游戏角色签到，记录每项状态及失败原因。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "2a25ed5849cf7af8f633776d2953e1d6fcd8b3329d2f6b937ac6f28746b25568",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.4",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "d292e442f8ee9c1935e9e3a8dd5b9d8027c1c2010179fa757a827689d3928953",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "f4c083dbacb41c5de2039692905bf90c0e9d9d741a59ab5cbe50d108cdcf47c7",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "526f62ae302a74f88ada7aff56e49a825e1142411b159519fbae5ac6bda1918f",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "3573593c7b036574a23a70254f4d25bdfb069666aa3dd1b8b9960282c0a84478",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "Service Monitor",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "35b29b7ec934198411a4a36d8d8e9d1ee25f0a7dd9f931c451df34a9ee49a0e0",
+      "description": "Availability and TLS expiry checks for deployment-approved endpoints"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.5.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "cc103f9dec02bb19f8206cfcd2fa4c7c87cf2924c08b2cc8f53e0c0f57475d6d",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "3ef814e7cdc67048fd60740db518265e49b5a3932d79296499c8d63205011980",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "fd93ecd4f2d4960ad843bb3a73aa23ee71823c0baab9e21443fe0b5099450417",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "520bc8d79ced0143f13f40b1798027a0acd8a330afd84f20e77c0d6ad2e7c1e0",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "Service Monitor",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "39529ff3a1676ee88625d002e3f0cfd55e30f7028524e3291a8e7ea4e6b3d996",
+      "description": "Availability and TLS expiry checks for deployment-approved endpoints"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.5",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "fde613985c369edb18ec33556f0e13b71aca5accbe2a214229b6d4be77fe9a6c",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.5.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "aa9e1f714d9b54d54678d654d91ee611fc73be99c1c171cefdf70c4985bf72b2",
+      "description": "管理 AI 工具账号，查询额度，并为支持的账号安排自动签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.11",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "e9b470e202f15fe7b0918c3a48ce0a926d27b99339f389760984d482360df497",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "Service Monitor",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "380ca126d1d57336a3a2a79d8abd578880fab3f17743562b0a2769b47cbcc4f0",
+      "description": "Availability and TLS expiry checks for deployment-approved endpoints"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.6",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "bee388f69878356ebc74825b93e44c376dd4a892cb4d4079ad44539601d2ce91",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "6c2b280efe150be79085a10e801a953786200a36f9b2f2157cd6592bbf8fdb73",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.12",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "b755fcf1af0b0150da043ef31a16c5969d9438ba620d1058a4c0c0029b37728a",
+      "description": "集中管理任务、账号、统计和日志，为签到、兑换和通知插件提供工作台。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "b9fd100225764019dd92ac5c72ac6b86052aff2905b8a55227b54f577c6ffde9",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.13",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "df36dfd7b9a15a63f3c14130935881dd6fca3fd3c5b351828a87c200dff78a77",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.7",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "401951b1f5d431b4e68b8b39a794aa35c83cb0c85532d011a51933ff8d774d5d",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.5.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "9e88e30a8744cd5d6ed42e066e2928f1f83a5ec56166dd554de1f7595f3b5419",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "def51a7b03be3329ebef5bc494c7b7ae5333e400376df82d88572d5341b45663",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.13",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "5dfbf1ca04ae695d3d235bbba76c3225f5dcf2518b1987727f07114f385f05e1",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "6ed85d27beeea6d76704c3f91aab3870e5c2c9147338b0972ee7b3de05eb07cb",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.14",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "715f6bc0e6077204ba0d8c2f5f7a743e943bd35f0a621561132d323f12ce9dec",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.10",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "f48f9ef749230eceb1da2196531de4980f51d2adf3e356c5f65e096dd54278c9",
+      "description": "收集原神国服兑换码，支持为已登录账号自动或手动兑换。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.13",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "887f4520ec1416becbdee3de3bb71660c41b5e0418dc64d7ec56acf13c8efc78",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "2296ba234196189aac3967be7da23d77a5c9de87ebec495464a36a42f47cec37",
+      "description": "管理米游社账号，支持扫码登录、短信登录和导入 Cookie。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.0",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "6584518a372f0691462b5c0a1a2c402b6e58f1fd1918ee6d841c0c4a3fb678db",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.7",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "4371a9881089a6557f18a19666fa08bbf918adb9564f5f22adc40a8933e7c067",
+      "description": "执行米游社社区打卡和已绑定游戏角色的签到，并记录每个角色的签到结果。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "57aed684ceac7e1f3b1ef9c0df911b0c079bed45571953c73d472e89ecdf8423",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.8",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "965830684d7aec2f4927ba751e870b114a93c4e59230976f4b2a3c03e9d6dce0",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 工具签到",
+      "version": "1.5.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "8fc900aa32602c2e9c589b1b753119be557ee100d8b64f28ed24681a9001a6f5",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.14",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "1d48c209bffe00f33975f6ff524103aecf18ec5594a7371aeb67cd632cccffc2",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.3",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.0",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "2c5b1b2d3f6e8f244859e8320a42878e0b40bcc33814bb1c7429d3ae440d5853",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "ada9b64d3eac9b556988360d6c1ab7cd06788b91915ac9af2097dd7082515f83",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "84cf77dfe2683e5fd7ec8d5ba10b1687452db24ce6b9241457caefc49d963900",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.15",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "c1ee0d2113adf4e19d868d47ce342d3403802b20b068ec6160a1030f149c74e9",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.11",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "df00c51ed81ef491538bb431caa48bd38c9f6787bb38921aca85dd0465f8b9da",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.15",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "066dd488fb9d00dc25349917b74d5c3577302ef46135ad28127e3ba1165c0148",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.14",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "fa2c0a085f208c0416764af570e1acff4a8d32c0dc56caa42d2373059eb2f60e",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "47c1a72e22bc03ca0705c31f0acfb297d3044f04f7b0b31da1bd7a67e55594f3",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "f0516d79ece19a11f5a08ac52938548cac0421ed2acd1d1a630d5560349c1419",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.9",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "052f5c208986cd509177a34c45f899aaf58bc6d4a5696686f77d4cfa16304a9b",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "0ada28da37048ab3012f5e6ae4fbb3dad0753bf0392b0fbb3094b7cb7e656e2b",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "745a0f0e2c6259db387c7381af2a3ceddcc5da9ce9372043734bf8fcc9d688eb",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.16",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "8faad8a20a7c1f3c7e2f6e3b31e0745db348b9f5c3a00a1ff09e9c397bc4c3cb",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "d5ef876dc7f9ea8b7a8018ccf21e4b95e56b72c303080fb2bf436a3657286628",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.12",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "753a203d20a84de2871088285ecb9f1f037084ad454c1bcdece6c2dc333b8756",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.16",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "a71b63daf06c20d365e2c29c2eb19aeb588dc913bf0816e3bb8127f279373f05",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.2",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "6eb01eae6bbe42782e08e4ea1562732f442c1d7024ecade602a2e6c12e0f07a8",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.4",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.1.0",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "11b7e86b1acd8397f4da8161deb28a79e14ad2cb536bd1fb56ee209702044a47",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.0"
+      },
+      "sha256": "aa4daeaf2dc7ccfca3c8154cb33abad834ee49de62a9abeaa042dfb288325100",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "793ab1b7b700c2ee179c791d1c8457d7f82b2adea09ed7fa47cd6c4d45b488fc",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.10",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.7.1"
+      },
+      "sha256": "17d9cad5f0457ad9eb33b0919e2cb54d993fd560b38ea29fe4dc792583d455e9",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.2",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.0"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "0a5c6cb862f9b085ea16033a6081a570a6aee36639c9009656fa3b670376763c",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "eb94a566c568630773af5bea443e0e52612f8ae9ab8f75752340b8aba5cb00fd",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "85d98f26eb76639d4ffaa30b282b035d89142964f268b2a63e5718dc0aaea2c8",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.17",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "b18194658823c5d5aa5de705886d623d738eee0a18e70bc30e85807b1ea9eae2",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "e25007588dfae597d34d4367ec8bfff4c48d56633d4174f7ac5dcda07f4cd5ea",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.13",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "025874327c8f31ca707becb6a783e333bd3071ccbca20a4033fd781a10e8608e",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.17",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "3bd3da9292c1ec648df87d7c2ac0e8bf388c347f35c77162bdaa4f3362f94304",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.3",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "5d7366db1f75081f3915982c7b5892a6d3dc877e816c097178c5ada1f20299df",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.15",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "2abd2b8c39bc3ed36405b9a43176b13419cee336733e15b9b8d9d1395645e796",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社验证码",
+      "version": "1.1.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "1e781eb2a3a151a8912b02b63bff107b67234dafe61e3ee38e368f12a9ffd9b8",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "fbc8d549d014df72fcadda5bfb0d604ca9595963fa3a38e81d53321b233f74ef",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "497db65952e020ae538131e135ffc5334ce2075b0b4422a33f916f6e8f9f6a2e",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.11",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "76858715af0f0482156b43173c945e68d2d191383ff97a3dc2ab99429ab674f4",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.3",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "d34f5e0186eca54ca8a8581a55d0321465c77b27c967c7ee2b1fb3c674b4f009",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "7f316e5d8f8915ce8e08fa94393ce72e63a922c53cf102ef925d70d8d61b14c7",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.16",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "1f757f82cd62d9503268dbd6b430407ad0a674641f70a992bff3de7cb6f43e3d",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 签到工具",
+      "version": "1.5.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "0286767194ca63af1cbc2ea5c3787db931a0f8c610eee550cd7ca9011bd9f6f8",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "85f2030a6ceb81d99d30bacae2098a0bceeb9980f7938e1bfa9f9e01ee6e1e48",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.18",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "53538591ee54949928f10b861f9c94875f2d479642fa23e8c9fd3b0c42ef409d",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "67a09c65db5a12b8744df622674da7693c324cc5dc68f2541a6e130ee4974658",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.14",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "fc286c755c9a1ad6a3e9693bf7fb0014b0fde4ad342c16cecf7746453ce96add",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.18",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "92a3259775e2ae09fdd20217849a78a6701e7026f27ccc9599ec16b3c3613cab",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.5",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "0c585331b21a839231aef8f9afa0e742fe0c4ca0bb6678c21a2102cf5a7b42f4",
+      "description": "管理米游社账号，支持扫码登录、短信登录和导入 Cookie。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社人机验证",
+      "version": "1.1.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1",
+        "max": "3.0.0"
+      },
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "0f1031069356c707e22cf0b0dfe1df84ac02e65f3425d32c1245c7fa63aa6e3f",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.8",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "18cfb870b1128bc75dea5b6847aaa65cb3d92740b07ce221c45fbcfa80982537",
+      "description": "执行米游社社区打卡和已绑定游戏角色的签到，并记录每个角色的签到结果。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "0f8b63643190ba584b99f999f40a8133b5ba32bb437850b4fc2a84c732af47b2",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "2e2c8d168f685d9383f3d25b254effc183f199154c0034c92ef0f84a58cc15b0",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.12",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "94f8ba16c3a9f81fe0b2eebf4796d3f779d4c1290db46e8a9b4dad77f7db6014",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.4",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "bfb32f7bd5fe29d62b8664b208c511ccf7d78fbdab1ce4c6958bf4c75046c174",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "sha256": "2aef254f12aede4aecaab2e2eed53c88f3e19e0068ff5f4a2a1dcb15657b1f67",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.4",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "893dacf4ff32e3110cc568da944f2d6b278e1af905cf7c7bb5a35a379fd590cc",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 签到工具",
+      "version": "1.5.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "b0380ba14096daa17a4fa6839bc58642f307d61829a1f086b4a7ca54a1258926",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.5",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "sha256": "c38f3afab577794e50bb11c0140083a9bb3c4b214478c32276571e11b130a52b",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.17",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "79b264796b002305df0f9c4e0899614ce8a3995ab6c862efa1f24fd09c52d3fa",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.6",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "sha256": "9e518b28aa7dd557e37ad052c2f198869c382d8db0dc75d3eefde26060968685",
+      "description": "管理米游社账号，支持扫码登录、短信登录和导入 Cookie。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.9",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "1d41703b90925b274890b2180c9a65f76279f0af92d059a51522b6c2ef99044f",
+      "description": "执行米游社社区打卡和已绑定游戏角色的签到，并记录每个角色的签到结果。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.5",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "schedule": "autonomous-v1",
+      "sha256": "11345dcbdb2da0169b7ceecf226089a0234e2670e56fd6e52937a957fd9fdfde",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 签到工具",
+      "version": "1.5.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "icon": "sparkles",
+      "nav_rank": 120,
+      "sha256": "e18547a7fb97636d31dc5ea2281b5fdee0b25a0ed18884fbb89d673c392d21cc",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "ai-summarizer",
+      "title": "AI 文本摘要",
+      "version": "1.0.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "file-text",
+      "sha256": "0d005fbd1e5462fa0cd31a599aaeff99a212cf1113643d76afe3ead1838e1376",
+      "description": "手动粘贴文本生成摘录，可逐次授权使用本机 Ollama。"
+    },
+    {
+      "id": "automation-workspace",
+      "title": "自动化工作台",
+      "version": "1.4.19",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.4"
+      },
+      "icon": "layout-dashboard",
+      "nav_rank": 20,
+      "sha256": "038214f5e45d18efbdf0e62d94bfafd0736ce9007e672461e2f552d3bf043769",
+      "description": "集中管理已启用插件的自动化任务，并查看运行状态、日志和统计。"
+    },
+    {
+      "id": "codex-reset-watch",
+      "title": "Codex 重置监控",
+      "version": "1.0.0",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "refresh-cw",
+      "nav_rank": 125,
+      "sha256": "ea3676567b481edd50f1a530a5981845cc55d8724ceeff575cf0fc51164e2514",
+      "description": "只读轮询 codex-resets.com 公共 API，按北京时间展示 Codex 重置动态，并在新的普通全局重置预告时通过邮件提醒。"
+    },
+    {
+      "id": "feed-subscriptions",
+      "title": "订阅与关键词",
+      "version": "1.0.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "puzzle",
+      "sha256": "4c5f51bb74d3cbdbab8626c9aff7805631357786d87eba9d785f2ab056e4656c",
+      "description": "订阅公开 RSS 与 Atom，按标题关键词筛选新条目，汇总每日摘要并可选发送邮件。"
+    },
+    {
+      "id": "game-updates",
+      "title": "游戏版本提醒",
+      "version": "1.0.15",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "rss",
+      "nav_rank": 60,
+      "sha256": "2857d6e57e21ef77091e9b6d43e8720c76c33a822a62c2ea6d59b7465d995049",
+      "description": "从官方公告同步八款游戏的版本维护时间，按游戏订阅，支持自定义提前提醒时间和邮件。"
+    },
+    {
+      "id": "genshin-events",
+      "title": "原神活动通知",
+      "version": "1.0.19",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "calendar-days",
+      "nav_rank": 70,
+      "sha256": "a481a952eb5203700e19f9ca770ec12c707ba706d2d92f3c2bc09b97ccbefdbd",
+      "description": "订阅国服游戏内活动及官方网页活动，提供新活动、开始和截止提醒，可选邮件通知。"
+    },
+    {
+      "id": "genshin-notes",
+      "title": "米游社实时便笺",
+      "version": "1.1.6",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "puzzle",
+      "nav_rank": 80,
+      "sha256": "8941ba8dce0801005ad0492e9f1f59e9c9ec609388a0f25c41ce3606d54149b5",
+      "description": "查看国服原神树脂、星穹铁道开拓力及绝区零电量与预计回满时间，可选原神树脂提醒。"
+    },
+    {
+      "id": "genshin-redeem",
+      "title": "原神兑换码",
+      "version": "1.1.11",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "ticket",
+      "nav_rank": 40,
+      "sha256": "1ff7222effe4386ea088d58fa1d059ccc2cada293d89020028804fc4881ba891",
+      "description": "收集原神国服兑换码，支持为已登录账号自动或手动兑换。"
+    },
+    {
+      "id": "mail-delivery",
+      "title": "邮件通知",
+      "version": "1.3.18",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "icon": "mail",
+      "nav_rank": 130,
+      "sha256": "745c30a42b13aedaecfa0c4df7bddb73a0a2f60950e0e6cdf1189db6dd0c6226",
+      "description": "通过 SMTP 发送签到日报、兑换结果和已启用的业务通知。"
+    },
+    {
+      "id": "miyoushe-account",
+      "title": "米游社账号",
+      "version": "1.1.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "users",
+      "nav_rank": 10,
+      "sha256": "d2233b51a14ea59b1c09206c4cda93872d89dee2852821441345961d92639bf3",
+      "description": "管理米游社账号，支持扫码登录、短信登录和导入 Cookie。"
+    },
+    {
+      "id": "miyoushe-sign",
+      "title": "米游社签到",
+      "version": "1.3.10",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.4"
+      },
+      "schedule": "autonomous-v1",
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "calendar-check",
+      "nav_rank": 30,
+      "sha256": "d371bb01e98cc02a14382ffe727748a51feda2f3c4b1b861bb4436f00c31fdaf",
+      "description": "执行米游社社区打卡和已绑定游戏角色的签到，并记录每个角色的签到结果。"
+    },
+    {
+      "id": "service-monitor",
+      "title": "服务监控",
+      "version": "1.0.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "activity",
+      "sha256": "9a6cc1dc5df19760bb50719f3167d7122c9f9ab1d6fcfca714effb571dd940db",
+      "description": "检查已获准监控的服务是否可用，并跟踪 TLS 证书到期时间。"
+    },
+    {
+      "id": "skland-account",
+      "title": "森空岛账号",
+      "version": "1.0.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "skland",
+        "group_title": "森空岛"
+      },
+      "icon": "users",
+      "nav_rank": 100,
+      "sha256": "962f98988635e756455405da0a2169ed26713bef2acbaf9559f60f08b694cf1a",
+      "description": "独立加密管理森空岛 Token、账号备注及明日方舟和终末地角色。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.13",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "skland",
+        "group_title": "森空岛"
+      },
+      "icon": "calendar-check",
+      "nav_rank": 110,
+      "sha256": "12a93cf61e7e071b262ffc2982ec4b36d9be6df9a1b28008b4535c72a85e294e",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
+    },
+    {
+      "id": "starrail-codes",
+      "title": "星铁兑换码",
+      "version": "1.0.6",
+      "api": 1,
+      "requires": [
+        "miyoushe-account"
+      ],
+      "requires_versions": {
+        "miyoushe-account": {
+          "min": "1.1.4",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "schedule": "autonomous-v1",
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "puzzle",
+      "nav_rank": 50,
+      "sha256": "ed1aed88970c68f355c8ca2176bf7b70a509b87f08f7afd8895d9f34079eb2e9",
+      "description": "自动采集国服《崩坏：星穹铁道》前瞻与活动兑换码，提供持久化去重、纯 SMTP 邮件合并提醒与一键复制。"
+    },
+    {
+      "id": "webpage-monitor",
+      "title": "网页变化监控",
+      "version": "1.1.10",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "globe",
+      "sha256": "01c8f3d9a6ad1779632a473b4852ec4d9743e48b4c1140a11695f4d00adbabc0",
+      "description": "监控公开网页文本、CSS 区域或 JSON 字段，独立保存变化与失败记录，可选邮件通知。"
+    },
+    {
+      "id": "miyoushe-captcha",
+      "title": "米游社人机验证",
+      "version": "1.1.7",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1",
+        "max": "3.0.0"
+      },
+      "navigation": {
+        "group": "miyoushe",
+        "group_title": "米游社"
+      },
+      "icon": "scan-line",
+      "nav_rank": 90,
+      "runtime": {
+        "python": [
+          "fastapi>=0.115,<1",
+          "uvicorn>=0.30,<1",
+          "httpx==0.28.1",
+          "cryptography>=46.0.7,<52",
+          "onnxruntime>=1.20,<2",
+          "opencv-python-headless>=4.10,<5",
+          "numpy>=1.26,<3",
+          "Pillow>=13,<14"
+        ],
+        "assets": [
+          {
+            "name": "atten.onnx",
+            "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8",
+            "size": 792689
+          },
+          {
+            "name": "d-fine-n.onnx",
+            "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832",
+            "size": 15379470
+          },
+          {
+            "name": "dinov3-small.onnx",
+            "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c",
+            "size": 86474453
+          },
+          {
+            "name": "PP-HGNetV2-B4.onnx",
+            "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e",
+            "size": 71987007
+          },
+          {
+            "name": "yolo11n.onnx",
+            "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149",
+            "size": 10458940
+          }
+        ]
+      },
+      "sha256": "1f6b6a6a7e13aac76dc0399bed6639f6b460fe77229f69fe3a4916b6d2bce974",
+      "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    }
+  ]
+}

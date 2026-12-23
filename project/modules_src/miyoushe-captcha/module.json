@@ -1,0 +1,26 @@
+{
+  "id": "miyoushe-captcha",
+  "version": "1.1.7",
+  "title": "米游社人机验证",
+  "api": 1,
+  "requires": [],
+  "navigation": {"group": "miyoushe", "group_title": "米游社"},
+  "icon": "scan-line",
+  "nav_rank": 90,
+  "framework": {"min": "2.8.1", "max": "3.0.0"},
+  "runtime": {
+    "python": [
+      "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "httpx==0.28.1",
+      "cryptography>=46.0.7,<52", "onnxruntime>=1.20,<2",
+      "opencv-python-headless>=4.10,<5", "numpy>=1.26,<3", "Pillow>=13,<14"
+    ],
+    "assets": [
+      {"name": "atten.onnx", "sha256": "9f2544b549e6c259c0f7df5e95dc88fe09ceb63867b5206f0166a49e0d3239b8", "size": 792689},
+      {"name": "d-fine-n.onnx", "sha256": "e6508cd52b016f826ce2437e007d1f35c34a3fe2502ca69da5d448a07410e832", "size": 15379470},
+      {"name": "dinov3-small.onnx", "sha256": "f0729237db38a442aa377f45ba38a223d9e11ea27f5bc9b6d5a71588d9ae3c2c", "size": 86474453},
+      {"name": "PP-HGNetV2-B4.onnx", "sha256": "96a67fada4a7289143fc279764cb0d976bcc194bb3c2ddb32ae0795478d00f2e", "size": 71987007},
+      {"name": "yolo11n.onnx", "sha256": "6443ec74e0756f64d3aaf75d5b6baffb3a5c2ae5789104b91ff701de31f94149", "size": 10458940}
+    ]
+  },
+  "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+}

@@ -1,0 +1,14 @@
+:root.taskdock-plugin main.account-layout { display:grid; columns:auto; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 28px; align-items:start; }
+#result { grid-column:1/-1; }
+#import .actions { margin-top:12px; }
+#token-guide { margin-bottom:16px; overflow-wrap:anywhere; }
+#token-guide summary { cursor:pointer; padding:8px 0; color:var(--text); }
+#token-guide ol { padding-left:22px; }
+#token-guide li { margin:8px 0; line-height:1.7; }
+#token-guide p { line-height:1.7; }
+#token-guide code { white-space:normal; overflow-wrap:anywhere; }
+#accounts article { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+#accounts article:first-child { padding-top:0; }
+#notifications { position:fixed; right:16px; bottom:16px; z-index:20; max-width:min(360px,calc(100vw - 32px)); }
+.toast { padding:12px 16px; margin-top:8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--text); box-shadow:0 4px 16px #0002; overflow-wrap:anywhere; }
+@media(max-width:900px) { :root.taskdock-plugin main.account-layout { grid-template-columns:minmax(0,1fr); } }
