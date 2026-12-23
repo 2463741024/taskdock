@@ -2,6 +2,13 @@
 
 FRAMEWORK_RELEASES = [
     {
+        "version": "2.8.7",
+        "changes": [
+            "修复停机更新确认（StopConfirmation）在安装依赖或下载资产耗时较长时误报过期的问题。120 秒仅限制确认受理时间，受理后仍在停机前复核运行状态和受影响插件。",
+            "仅更新框架，18 个维护插件版本均不变。",
+        ],
+    },
+    {
         "version": "2.8.6",
         "changes": [
             "宿主框架 Hub.fetch_asset() 自动拉取插件资产。私有仓库发布所需 GitHub Release Assets 后即可按需使用，找不到资产时回退到 Contents API。",

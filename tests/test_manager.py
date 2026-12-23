@@ -283,12 +283,53 @@ class BatchBStopUpdate(unittest.TestCase):
         self.assertIn("sample", self.hub.stopping)
         self.hub.active["sample"].stop = None
 
-    def test_late_blocker_and_expiry_before_stop(self):
+    def test_long_stage_after_confirmation_restores_running_module(self):
         with patch("dock_manager.time.monotonic", return_value=10) as clock:
             grant = self.prompt()
-            self.hub.verify_package.side_effect = lambda _: setattr(clock, "return_value", 140)
-            with self.assertRaisesRegex(ModuleError, "过期"):
+            clock.return_value = 129
+            self.hub.stage_package.side_effect = lambda *_: setattr(clock, "return_value", 300)
+            result = self.manager.update(self.new, confirmation=grant)
+        self.assertFalse(result["delayed"])
+        self.hub.install.assert_called_once()
+        self.assertEqual([call.args for call in self.hub.change.call_args_list],
+                         [("sample", "stop"), ("sample", "start")])
+        self.assertIn("sample", self.hub.active)
+
+    def test_expired_confirmation_is_removed_before_staging(self):
+        with patch("dock_manager.time.monotonic", return_value=10) as clock:
+            grant = self.prompt()
+            clock.return_value = 131
+            with self.assertRaisesRegex(ModuleError, "已失效"):
                 self.manager.update(self.new, confirmation=grant)
+            self.assertNotIn("sample", self.manager.stop_confirmations)
+            with self.assertRaises(ModuleError):
+                self.manager.update(self.new, confirmation=grant)
+        self.hub.stage_package.assert_not_called()
+        self.hub.change.assert_not_called()
+
+    def test_failed_stage_cannot_replay_confirmation(self):
+        grant = self.prompt()
+        self.hub.stage_package.side_effect = ModuleError("准备失败")
+        with self.assertRaisesRegex(ModuleError, "准备失败"):
+            self.manager.update(self.new, confirmation=grant)
+        self.hub.stage_package.side_effect = None
+        with self.assertRaisesRegex(ModuleError, "已失效"):
+            self.manager.update(self.new, confirmation=grant)
+        self.hub.stage_package.assert_called_once()
+        self.hub.install.assert_not_called()
+
+    def test_unapproved_dependent_started_during_stage_blocks_stop(self):
+        installed = self.hub.installed.return_value
+        installed["child"] = dict(installed["sample"], id="child", requires=["sample"])
+        grant = self.prompt()
+        self.hub.stage_package.side_effect = lambda *_: self.hub.active.update(child=Addon())
+        with self.assertRaisesRegex(ModuleError, "已失效"):
+            self.manager.update(self.new, confirmation=grant)
+        self.assertEqual(set(self.hub.active), {"sample", "child"})
+        self.hub.change.assert_not_called()
+        self.hub.install.assert_not_called()
+
+    def test_late_blocker_before_stop(self):
         self.hub.verify_package.side_effect = lambda _: self.hub.requests.update(sample=1)
         with self.assertRaises(ModuleError):
             self.manager.update(self.new, confirmation=self.prompt())

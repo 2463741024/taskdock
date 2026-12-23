@@ -29,7 +29,7 @@ from plugin_storage import (checked_file, connect_database, prepare_database, pr
                             safe_files, safe_path, write_private)
 
 API = 1
-FRAMEWORK_VERSION = "2.8.6"
+FRAMEWORK_VERSION = "2.8.7"
 RETIRED_MODULES = frozenset({"code-discovery", "code-redemption"})
 MINIMUM_START_VERSIONS = {"automation-workspace": "1.4.9"}
 REPOSITORY = "2463741024/taskdock-modules"

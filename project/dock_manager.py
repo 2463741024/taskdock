@@ -38,8 +38,6 @@ class StopConfirmation:
     participants: dict
 
     def check_live(self, hub):
-        if time.monotonic() >= self.expires:
-            raise ModuleError("停机更新确认已过期，请重新检查更新")
         for key, reference in self.participants.items():
             if (key not in hub.active or hub.active[key] is not reference() or key in hub.stopping
                     or hub.calls.get(key) or hub.requests.get(key)):
@@ -689,11 +687,13 @@ class DockManager:
             invalid = "停机更新确认已失效，请重新确认停机更新"
             with self.update_lock:
                 grant = self.stop_confirmations.get(name)
-                if grant and (grant.expires <= time.monotonic() or confirmation == grant.ident
+                # The deadline applies to acceptance, not package preparation.
+                expired = grant is not None and grant.expires <= time.monotonic()
+                if grant and (expired or confirmation == grant.ident
                               or (interactive and not automatic and confirmation is None)):
                     del self.stop_confirmations[name]
             if confirmation is not None and (automatic or not interactive or not grant
-                    or grant.ident != confirmation or grant.expires <= time.monotonic() or grant.binding != binding):
+                    or grant.ident != confirmation or expired or grant.binding != binding):
                 raise ModuleError(invalid)
             if confirmation is None:
                 grant = None
