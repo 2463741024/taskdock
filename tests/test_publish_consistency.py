@@ -204,7 +204,7 @@ class PublishConsistency(unittest.TestCase):
     def test_current_publish_repository_is_consistent(self):
         result = check_publish_repo.check(WORKSPACE / "project",
                                           WORKSPACE / "artifacts" / "publish-repo")
-        self.assertEqual(result["framework"], "2.8.7")
+        self.assertEqual(result["framework"], "2.8.8")
         self.assertEqual(result["packages"], 18)
 
 

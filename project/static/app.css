@@ -315,7 +315,7 @@ section {
   min-width: 0;
 }
 .module-grid .actions { align-self: start; }
-.module-lifecycle {
+.module-open, .module-lifecycle {
   background: transparent;
   border-color: transparent;
   color: var(--muted);
@@ -324,7 +324,7 @@ section {
   font-size: 12px;
   white-space: nowrap;
 }
-.module-lifecycle:hover:not(:disabled) { color: var(--text); }
+.module-open:hover, .module-lifecycle:hover:not(:disabled) { color: var(--text); }
 .module-meta, .module-phase { display: flex; align-items: center; gap: 6px; }
 .module-grid .module-meta { flex-wrap: wrap; margin: 0; font-size: 12px; }
 .module-phase::before {
@@ -440,7 +440,7 @@ article {
 .search input { padding: 0; border: 0; outline: none; width: 100%; background: transparent; font-size: 12px; }
 #update-filter { font-size: 12px; flex-shrink: 0; }
 #update-filter[aria-pressed="true"] { background: var(--selected); color: var(--accent); }
-.plugin-table-head, #installed article { display: grid; grid-template-columns: minmax(180px, 1fr) 82px 84px 140px 128px; gap: 16px; align-items: center; }
+.plugin-table-head, #installed article { display: grid; grid-template-columns: minmax(180px, 1fr) 82px 84px 140px minmax(128px, auto); gap: 16px; align-items: center; }
 .plugin-table-head { min-height: 36px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .plugin-table-head span:last-child { text-align: right; }
 #installed article { min-height: 76px; padding: 14px 0; font-size: 12px; }
@@ -757,7 +757,8 @@ dd {
     margin-left: 188px;
     --content-gutter: 24px;
   }
-  .plugin-table-head, #installed article { grid-template-columns: minmax(150px, 1fr) 74px 78px 128px; gap: 10px; }
+  .plugin-table-head, #installed article { grid-template-columns: minmax(150px, 1fr) 74px 78px minmax(128px, auto); gap: 10px; }
+  #installed .actions { flex-wrap: wrap; justify-content: flex-end; }
   .plugin-table-head span:nth-child(4), #installed .origin-cell { display: none; }
   .plugin-list article {
     grid-template-columns: 1fr;
@@ -812,6 +813,7 @@ dd {
     gap: 8px;
   }
   .metrics > div { padding: 0 8px; }
+  .metrics > div:nth-child(odd) { border-left: 0; padding-left: 0; }
   .metrics strong {
     font-size: 23px;
   }

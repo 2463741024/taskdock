@@ -167,7 +167,7 @@ a { color: var(--accent); }
 :is(input:not(:where([type="checkbox"], [type="radio"])), select, textarea):focus {
   --field-border: var(--accent);
 }
-input:is([type="checkbox"], [type="radio"]) { accent-color: var(--accent); }
+input:is([type="checkbox"], [type="radio"]) { accent-color: var(--accent); margin: 0; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: 1; }
 input[type="checkbox"] { width: 18px; height: 18px; flex-shrink: 0; }
 textarea { resize: vertical; min-height: 80px; }
@@ -186,4 +186,9 @@ textarea { resize: vertical; min-height: 80px; }
 .timeline-state.overdue,.timeline-state.retry { color:var(--warning); }
 .timeline-state.failed { color:var(--error); }
 .timeline-state.completed { color:var(--green); }
-@media(max-width:600px) { .timeline-row { grid-template-columns:90px minmax(0,1fr) 80px; gap:8px; } }
+@media(max-width:600px) {
+  .timeline-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"time state" "title title"; gap:4px 12px; }
+  .timeline-row > time { grid-area:time; }
+  .timeline-row > .timeline-state { grid-area:state; }
+  .timeline-row > span:not(.timeline-state) { grid-area:title; }
+}

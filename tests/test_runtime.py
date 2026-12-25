@@ -442,7 +442,7 @@ def create(context):
                 self.assertEqual(latest["miyoushe-sign"]["version"], "1.3.10")
                 self.assertEqual(latest["miyoushe-captcha"]["version"], "1.1.7")
                 self.assertEqual(latest["genshin-notes"]["version"], "1.1.6")
-                self.assertEqual(latest["codex-reset-watch"]["version"], "1.0.0")
+                self.assertEqual(latest["codex-reset-watch"]["version"], "1.0.1")
                 self.assertIn("description", latest["miyoushe-captcha"])
                 for item in sorted(latest.values(), key=lambda value: bool(value["requires"])):
                     idx = item["id"]

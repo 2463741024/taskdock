@@ -55,4 +55,4 @@ if (form) {
     status.textContent = "";
   });
 }
-renderIcons();
+if (document.querySelector(".access-page [data-lucide]")) renderIcons();

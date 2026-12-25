@@ -36,9 +36,9 @@ h2 { font-size: 1.15rem; margin: .25rem 0 .6rem; }
   border: 1px solid var(--line, GrayText);
   margin-bottom: .35rem;
 }
-.badge.alert { border-color: #d97706; color: #b45309; font-weight: 600; }
-.badge.ok { border-color: #16a34a; color: #15803d; }
-.badge.banked { border-color: #6b7280; color: #4b5563; }
+.badge.alert { border-color: #d97706; color: var(--warning, #b45309); font-weight: 600; }
+.badge.ok { border-color: #16a34a; color: var(--green, #15803d); }
+.badge.banked { border-color: #6b7280; color: var(--muted, #4b5563); }
 .metrics-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));

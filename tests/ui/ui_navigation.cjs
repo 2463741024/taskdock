@@ -32,7 +32,27 @@ async function main() {
       await toggle(id).click();
       assert.equal(await group(id).locator(".navigation-children").isVisible(), false);
     }
-    await page.goto(base + "/#plugin:skland-account");
+    await page.goto(base + "/#plugins");
+    const search = page.locator("#plugin-search");
+    await search.waitFor();
+    await page.keyboard.press("/");
+    assert.ok(await search.evaluate(el => el === document.activeElement));
+    await page.keyboard.press("/");
+    assert.equal(await search.inputValue(), "/");
+    await search.fill("不存在的插件");
+    await page.locator("#update-filter").click();
+    await page.locator("#plugin-status-filter").selectOption("running");
+    await page.locator("#installed-empty").getByRole("button", { name: "清空筛选" }).click();
+    assert.equal(await search.inputValue(), "");
+    assert.equal(await page.locator("#update-filter").getAttribute("aria-pressed"), "false");
+    assert.equal(await page.locator("#plugin-status-filter").inputValue(), "");
+    assert.equal(await page.locator("#installed article[hidden]").count(), 0);
+
+    await page.goto(base + "/#overview");
+    const tile = page.locator('#overview-modules [data-plugin="skland-account"]');
+    await tile.locator(".module-lifecycle").waitFor();
+    await tile.getByRole("button", { name: "打开" }).click();
+    await page.waitForURL("**/#plugin:skland-account");
     await page.frameLocator("#workspace").locator("#import").waitFor();
     assert.equal(await toggle("skland").getAttribute("aria-expanded"), "true");
     assert.equal(await page.locator('[data-route="plugin:skland-account"]').getAttribute("aria-current"), "page");

@@ -526,6 +526,13 @@ $("open-navigation").addEventListener("click", () => setMobileNavigation(true));
 $("close-navigation").addEventListener("click", () => setMobileNavigation(false, true));
 $("navigation-backdrop").addEventListener("click", () => setMobileNavigation(false, true));
 addEventListener("keydown", (event) => {
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !$("installed-panel").hidden && $("installed-panel").closest('[data-page="plugins"]:not([hidden])') &&
+      !document.activeElement?.matches("input, textarea, select") &&
+      !document.activeElement?.isContentEditable && !document.querySelector("dialog[open]")) {
+    event.preventDefault();
+    $("plugin-search").focus();
+  }
   if (event.key === "Escape" && document.body.classList.contains("navigation-open")) {
     setMobileNavigation(false, true);
   }
@@ -686,12 +693,12 @@ function renderInstalled() {
     const controls = node("div", undefined, "actions");
     if (!item.active && (item.environment_ready === false || item.error))
       controls.append(button(item.error ? "修复插件" : "修复环境", () => startInstallation({ action: "prepare", id: item.id })));
+    const viewRoute = item.id === "automation-workspace" ? "stats" : "plugin:" + item.id;
     if (item.view)
       controls.append(
         button("打开", () => {
           $("plugin-dialog").close();
-          location.hash =
-            item.id === "automation-workspace" ? "stats" : "plugin:" + item.id;
+          location.hash = viewRoute;
           return false;
         }),
       );
@@ -818,6 +825,12 @@ function renderInstalled() {
     if (item.error) moduleInfo.append(node("div", item.error, "error"));
     tile.append(moduleInfo);
     const actions = node("div", undefined, "actions");
+    if (item.view) {
+      const open = node("button", "打开", "module-open");
+      open.type = "button";
+      open.onclick = () => { location.hash = viewRoute; };
+      actions.append(open);
+    }
     const overviewLifecycle = button(item.active ? "停止" : "启动", () =>
       lifecycle(item, item.active ? "stop" : "start"),
     );
@@ -838,6 +851,17 @@ function renderInstalled() {
   }
   const empty = node("p", "没有符合条件的插件", "empty");
   empty.id = "installed-empty";
+  const clear = node("button", "清空筛选");
+  clear.type = "button";
+  clear.onclick = () => {
+    pluginSearch = $("plugin-search").value = "";
+    updatesOnly = false;
+    $("update-filter").setAttribute("aria-pressed", "false");
+    statusFilter = $("plugin-status-filter").value = "";
+    filterInstalled();
+    $("plugin-search").focus();
+  };
+  empty.append(" ", clear);
   list.append(empty);
   renderSchedulerHealth();
   filterInstalled();

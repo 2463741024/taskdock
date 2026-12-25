@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { runInNewContext } from "node:vm";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -10,6 +11,23 @@ import {
   createRequestSignal,
   request,
 } from "../../project/static/resilience.js";
+
+test("access icons initialize only on access pages with lucide placeholders", async () => {
+  const script = await readFile(new URL("../../project/static/access.js", import.meta.url), "utf8");
+  for (const hasAccessIcon of [false, true]) {
+    let calls = 0;
+    runInNewContext(script, {
+      document: {
+        querySelector: selector => hasAccessIcon && selector === ".access-page [data-lucide]" ? {} : null,
+        querySelectorAll: () => [],
+        getElementById: () => null,
+        addEventListener() {},
+      },
+      window: { addEventListener() {}, lucide: { createIcons() { calls++; } } },
+    });
+    assert.equal(calls, hasAccessIcon ? 1 : 0);
+  }
+});
 
 test("versioned resilience initializes the matching request module before exporting", async t => {
   // Force ESM URL semantics for request.js, which also runs as a classic script.

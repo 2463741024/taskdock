@@ -4044,6 +4044,20 @@
       },
       "sha256": "1f6b6a6a7e13aac76dc0399bed6639f6b460fe77229f69fe3a4916b6d2bce974",
       "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "codex-reset-watch",
+      "title": "Codex 重置监控",
+      "version": "1.0.1",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.8.1"
+      },
+      "icon": "refresh-cw",
+      "nav_rank": 125,
+      "sha256": "d6827365b7b4f2faca197c47262c113059913295f3f5924bedbf4819da591f71",
+      "description": "只读轮询 codex-resets.com 公共 API，按北京时间展示 Codex 重置动态，并在新的普通全局重置预告时通过邮件提醒。"
     }
   ]
 }

@@ -74,7 +74,18 @@
 @media (max-width: 420px) {
   .access-page { padding: 32px 16px; }
   .access-panel { padding: 24px; }
+  .password-toggle {
+    top: 2px;
+    right: 2px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    display: grid;
+    place-items: center;
+  }
+  .access-remember, .access-submit { min-height: 44px; }
 }
+.access-remember, .access-remember input { cursor: pointer; }
 .access-remember {
   display: flex;
   align-items: center;

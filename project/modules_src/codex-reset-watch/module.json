@@ -1,6 +1,6 @@
 {
   "id": "codex-reset-watch",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "title": "Codex 重置监控",
   "description": "只读轮询 codex-resets.com 公共 API，按北京时间展示 Codex 重置动态，并在新的普通全局重置预告时通过邮件提醒。",
   "api": 1,
