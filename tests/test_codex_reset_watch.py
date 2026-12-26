@@ -152,6 +152,65 @@ class ClientParsingTests(unittest.TestCase):
         self.assertEqual(upcoming["expected_at_utc8"], "2026-12-23 08:00:00 UTC+8")
         self.assertEqual(upcoming["dedup_key"], "reset:id:sched-99")
 
+    def test_live_scheduled_for_sample_parsed_and_rendered(self):
+        status = {
+            "data": {
+                "latest_reset": {
+                    "id": "2136595292728484104",
+                    "reset_type": "regular",
+                    "announced_at": "2026-12-25T22:49:48Z",
+                    "text": "Mostly propagated. Second reset landing tomorrow by 4pm PST. Enjoy the holidays. https://t.co/eERjrvivMD",
+                    "source": {
+                        "type": "x_post",
+                        "author": "thsottiaux",
+                        "url": "https://x.com/thsottiaux/status/2136595292728484104",
+                    },
+                },
+                "scheduled_reset": {
+                    "id": "2136595292728484104",
+                    "status": "scheduled",
+                    "reset_type": "regular",
+                    "announced_at": "2026-12-25T22:49:48Z",
+                    "scheduled_for": "2026-12-27T00:00:00Z",
+                    "text": "Mostly propagated. Second reset landing tomorrow by 4pm PST. Enjoy the holidays. https://t.co/eERjrvivMD",
+                    "source": {
+                        "type": "x_post",
+                        "author": "thsottiaux",
+                        "url": "https://x.com/thsottiaux/status/2136595292728484104",
+                    },
+                },
+                "active_watch": None,
+                "stats": {
+                    "total": 79,
+                    "last_reset_at": "2026-12-25T22:49:48Z",
+                    "days_since_last": 0.3,
+                    "avg_interval_days": 6,
+                },
+            },
+            "meta": {"api_version": "v1", "generated_at": "2026-12-26T07:04:11.985Z"},
+        }
+        now = datetime(2026, 12, 26, 7, 4, 11, tzinfo=timezone.utc)
+        snap = api_client.parse_snapshot(status, RESETS_FIXTURE, now=now)
+        self.assertTrue(snap["has_upcoming"])
+        upcoming = snap["upcoming"]
+        self.assertEqual(upcoming["kind"], "scheduled_reset")
+        self.assertEqual(upcoming["expected_at_ts"], int(datetime(2026, 12, 27, 0, 0, 0, tzinfo=timezone.utc).timestamp()))
+        self.assertEqual(upcoming["expected_at_utc8"], "2026-12-27 08:00:00 UTC+8")
+        self.assertEqual(upcoming["announced_at_utc8"], "2026-12-26 06:49:48 UTC+8")
+        self.assertEqual(upcoming["dedup_key"], "reset:id:2136595292728484104")
+
+        subject, body = build_email(upcoming, snap)
+        self.assertIn("2026-12-27 08:00:00 UTC+8", body)
+        self.assertNotIn("待官方进一步公布", body)
+
+        with tempfile.TemporaryDirectory() as temp:
+            mail = Mock(return_value="sent")
+            service = make_service(temp, fetcher=lambda: snap, mail=mail)
+            self.assertTrue(service.tick())
+            wait_mail(service)
+            self.assertEqual(mail.call_count, 1)
+            self.assertEqual(service.status()["notifications"][0]["expected_at_utc8"], "2026-12-27 08:00:00 UTC+8")
+
     def test_active_watch_detected_without_id(self):
         status = json.loads(json.dumps(QUIET_STATUS))
         status["data"]["active_watch"] = {

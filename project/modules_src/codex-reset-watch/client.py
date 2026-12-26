@@ -166,7 +166,7 @@ def _parse_upcoming_candidate(kind, payload):
 
     expected_dt = _first_timestamp(
         payload,
-        ("scheduled_at", "expected_at", "target_at", "reset_at", "starts_at", "eta", "window_end", "ends_at"),
+        ("scheduled_for", "scheduled_at", "expected_at", "target_at", "reset_at", "starts_at", "eta", "window_end", "ends_at"),
     )
     announced_dt = _first_timestamp(
         payload,
