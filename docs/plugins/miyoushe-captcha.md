@@ -1,6 +1,6 @@
 # 米游社验证码
 
-插件 ID `miyoushe-captcha`，版本 `1.1.7`，框架 `>=2.8.1,<3.0.0`，API 1，无硬依赖。插件为[米游社签到](miyoushe-sign.md)注册 `miyoushe.sign-verification.v1` 可选能力。
+插件 ID `miyoushe-captcha`，版本 `1.1.8`，框架 `>=2.8.1,<3.0.0`，API 1，无硬依赖。插件为[米游社签到](miyoushe-sign.md)注册 `miyoushe.sign-verification.v1` 可选能力。
 
 ## 已有功能
 

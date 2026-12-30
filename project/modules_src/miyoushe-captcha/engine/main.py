@@ -40,7 +40,10 @@ from predict import (  # noqa: E402
     preload,
 )
 
-VERSION = "1.0.2"
+VERSION = "1.0.3"
+MAX_SOLVE_ATTEMPTS = 3
+RETRY_BACKOFF_SECONDS = (0.3, 0.8)
+MIN_RETRY_REMAINING_SECONDS = 8.0
 SEMAPHORE = threading.BoundedSemaphore(config.MAX_CONCURRENCY)
 PROOF_FILES = (
     config.NINE_MODEL,
@@ -120,31 +123,111 @@ def handle_solve(payload, session=None):
         if deadline is not None and time.monotonic() + delay >= deadline:
             raise TimeoutError
 
+    def can_retry(stage_name, attempt_index):
+        if attempt_index >= MAX_SOLVE_ATTEMPTS:
+            return False
+        if stage_name in {"passtime_wait", "verify"}:
+            return False
+        backoff = RETRY_BACKOFF_SECONDS[min(attempt_index - 1, len(RETRY_BACKOFF_SECONDS) - 1)]
+        if deadline is not None and (deadline - time.monotonic()) < backoff + MIN_RETRY_REMAINING_SECONDS:
+            return False
+        return True
+
+    def retry_sleep(attempt_index):
+        backoff = RETRY_BACKOFF_SECONDS[min(attempt_index - 1, len(RETRY_BACKOFF_SECONDS) - 1)]
+        check_budget(backoff)
+        time.sleep(backoff)
+
+    stage = "init"
+    attempt = 0
     try:
-        check_budget()
         workspace.mkdir(parents=True, exist_ok=True)
-        with Crack(payload.gt, payload.challenge, session=session, deadline=deadline) as crack:
-            crack.get_c_s()
-            delay = random.uniform(.4, .6)
-            check_budget(delay)
-            time.sleep(delay)
-            check_budget()
-            crack.ajax()
-            check_budget()
-            pic_content, _pic_name, pic_type = crack.get_pic(workspace)
-            check_budget()
-            crack.mark_pic_issued()
-            points, pic_type = recognize(pic_type, pic_content, workspace)
-            wait_time = max(
-                0.0,
-                (crack.passtime_target_ms() - crack.elapsed_since_pic_ms()) / 1000,
-            )
-            if wait_time:
-                check_budget(wait_time)
-                time.sleep(wait_time)
-            check_budget()
-            result = json.loads(crack.verify(points, deadline=deadline))
-            check_budget()
+        while True:
+            attempt += 1
+            stage = "init"
+            try:
+                check_budget()
+                # Clear stale files from a previous failed attempt before fetching fresh images.
+                for child in workspace.iterdir():
+                    try:
+                        if child.is_symlink() or not child.is_dir():
+                            child.unlink(missing_ok=True)
+                        else:
+                            shutil.rmtree(child, ignore_errors=True)
+                    except OSError:
+                        logger.warning("[%s] failed to clear stale workspace entry", request_id)
+                with Crack(payload.gt, payload.challenge, session=session, deadline=deadline) as crack:
+                    stage = "get_c_s"
+                    crack.get_c_s()
+                    stage = "pre_ajax_wait"
+                    delay = random.uniform(.4, .6)
+                    check_budget(delay)
+                    time.sleep(delay)
+                    check_budget()
+                    stage = "ajax"
+                    crack.ajax()
+                    check_budget()
+                    stage = "get_pic"
+                    pic_content, _pic_name, pic_type = crack.get_pic(workspace)
+                    check_budget()
+                    crack.mark_pic_issued()
+                    stage = "recognize"
+                    points, pic_type = recognize(pic_type, pic_content, workspace)
+                    stage = "passtime_wait"
+                    wait_time = max(
+                        0.0,
+                        (crack.passtime_target_ms() - crack.elapsed_since_pic_ms()) / 1000,
+                    )
+                    if wait_time:
+                        check_budget(wait_time)
+                        time.sleep(wait_time)
+                    check_budget()
+                    stage = "verify"
+                    result = json.loads(crack.verify(points, deadline=deadline))
+                    check_budget()
+                break
+            except RecognitionEmpty:
+                if can_retry(stage, attempt):
+                    logger.warning(
+                        "[%s] recognition_empty at stage=%s attempt=%d/%d elapsed=%.2fs, retrying",
+                        request_id, stage, attempt, MAX_SOLVE_ATTEMPTS, time.monotonic() - started,
+                    )
+                    try:
+                        retry_sleep(attempt)
+                    except TimeoutError:
+                        logger.warning(
+                            "[%s] timeout during retry backoff stage=%s attempt=%d/%d elapsed=%.2fs",
+                            request_id, stage, attempt, MAX_SOLVE_ATTEMPTS, time.monotonic() - started,
+                        )
+                        return JSONResponse(status_code=504, content={"ok": False, "code": "timeout"})
+                    continue
+                logger.warning(
+                    "[%s] recognition_empty at stage=%s attempt=%d/%d elapsed=%.2fs",
+                    request_id, stage, attempt, MAX_SOLVE_ATTEMPTS, time.monotonic() - started,
+                )
+                return JSONResponse(status_code=422, content={"ok": False, "code": "recognition_empty"})
+            except (TimeoutError, httpx.TimeoutException) as exc:
+                if can_retry(stage, attempt):
+                    logger.warning(
+                        "[%s] timeout at stage=%s attempt=%d/%d elapsed=%.2fs exc=%s, retrying",
+                        request_id, stage, attempt, MAX_SOLVE_ATTEMPTS,
+                        time.monotonic() - started, type(exc).__name__,
+                    )
+                    try:
+                        retry_sleep(attempt)
+                    except TimeoutError:
+                        logger.warning(
+                            "[%s] timeout during retry backoff stage=%s attempt=%d/%d elapsed=%.2fs",
+                            request_id, stage, attempt, MAX_SOLVE_ATTEMPTS, time.monotonic() - started,
+                        )
+                        return JSONResponse(status_code=504, content={"ok": False, "code": "timeout"})
+                    continue
+                logger.warning(
+                    "[%s] timeout at stage=%s attempt=%d/%d elapsed=%.2fs exc=%s",
+                    request_id, stage, attempt, MAX_SOLVE_ATTEMPTS,
+                    time.monotonic() - started, type(exc).__name__,
+                )
+                return JSONResponse(status_code=504, content={"ok": False, "code": "timeout"})
         data = result.get("data") if isinstance(result, dict) else None
         data = data if isinstance(data, dict) else {}
         validate = data.get("validate")
@@ -159,7 +242,8 @@ def handle_solve(payload, session=None):
         if not isinstance(challenge, str) or not challenge:
             challenge = payload.challenge
         elapsed_ms = int((time.monotonic() - started) * 1000)
-        logger.info("[%s] solved elapsed=%dms", request_id, elapsed_ms)
+        logger.info("[%s] solved attempt=%d/%d elapsed=%dms",
+                    request_id, attempt, MAX_SOLVE_ATTEMPTS, elapsed_ms)
         return {
             "ok": True,
             "proof": {"challenge": challenge, "validate": validate},
@@ -167,22 +251,18 @@ def handle_solve(payload, session=None):
             "engine_version": VERSION,
         }
     except ModelNotAvailable:
-        logger.error("[%s] model unavailable", request_id)
+        logger.error("[%s] model unavailable stage=%s", request_id, stage)
         return JSONResponse(
             status_code=503,
             content={"ok": False, "code": "model_missing", "reason": "识别模型不可用"},
         )
-    except (TimeoutError, httpx.TimeoutException):
-        return JSONResponse(status_code=504, content={"ok": False, "code": "timeout"})
     except (httpx.HTTPError, UpstreamError):
-        logger.warning("[%s] geetest upstream failed elapsed=%.2fs",
-                       request_id, time.monotonic() - started)
+        logger.warning("[%s] geetest upstream failed stage=%s elapsed=%.2fs",
+                       request_id, stage, time.monotonic() - started)
         return JSONResponse(
             status_code=502,
             content={"ok": False, "code": "upstream_error", "reason": "无法连接极验服务"},
         )
-    except RecognitionEmpty:
-        return JSONResponse(status_code=422, content={"ok": False, "code": "recognition_empty"})
     except UnsupportedChallenge:
         return JSONResponse(
             status_code=400,
@@ -190,7 +270,7 @@ def handle_solve(payload, session=None):
                      "reason": "当前验证码类型不受支持"},
         )
     except Exception:
-        logger.error("[%s] internal failure", request_id)
+        logger.error("[%s] internal failure stage=%s", request_id, stage)
         return JSONResponse(
             status_code=500,
             content={"ok": False, "code": "internal_error", "reason": "识别器内部错误"},

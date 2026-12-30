@@ -261,12 +261,37 @@ def predict_onnx_pdl(images_path):
     outputs = session.run(None, {input_name: np.stack(images)})[0]
     result = [int(np.argmax(one)) for one in outputs]
     target = result[-1]
-    answer = [coordinates[index] for index in range(min(9, len(result))) if result[index] == target]
-    if len(answer) == 0:
+    sub_count = min(9, max(0, len(result) - 1))
+    answer = [coordinates[index] for index in range(sub_count) if result[index] == target]
+    if len(answer) == 0 and outputs.shape[-1] >= 2:
         # 退化为“次优类等于目标”再匹配一次；这里要取第二高的类别（argsort 末位的前一个），
         # 原实现取的是 argsort[1]（第二低），几乎永远不命中
         runner_up = [int(np.argsort(one)[-2]) for one in outputs]
-        answer = [coordinates[index] for index in range(min(9, len(result))) if runner_up[index] == target]
+        answer = [coordinates[index] for index in range(sub_count) if runner_up[index] == target]
+    if len(answer) == 0 and outputs.shape[-1] >= 2 and sub_count > 0:
+        # 兜底匹配：目标图 top-2 类别 + softmax 置信度门槛，避免盲目乱点
+        fallback_min_prob = 0.15
+        arr = np.nan_to_num(np.asarray(outputs, dtype=np.float32), nan=-1e9, posinf=1e9, neginf=-1e9)
+        shifted = arr - np.max(arr, axis=1, keepdims=True)
+        exps = np.exp(shifted)
+        probs = exps / np.sum(exps, axis=1, keepdims=True)
+        target_runner_up = int(np.argsort(outputs[-1])[-2])
+        target_runner_prob = float(probs[-1, target_runner_up])
+        if target_runner_prob >= fallback_min_prob:
+            runner_up = [int(np.argsort(one)[-2]) for one in outputs]
+            scored = [
+                (float(probs[index, target_runner_up]), coordinates[index])
+                for index in range(sub_count)
+                if (result[index] == target_runner_up or runner_up[index] == target_runner_up)
+                and float(probs[index, target_runner_up]) >= fallback_min_prob
+            ]
+            if scored:
+                scored.sort(key=lambda item: item[0], reverse=True)
+                answer = [coord for _, coord in scored]
+                logger.info(
+                    "九宫格触发目标 top-2 兜底匹配，命中 %d 张（target_p=%.3f）",
+                    len(answer), target_runner_prob,
+                )
     if not answer:
         logger.warning("九宫格未定位到目标")
     logger.info("九宫格识别完成，耗时: %.2fs", time.time() - start)

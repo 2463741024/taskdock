@@ -69,19 +69,73 @@ async def prewarm(session) -> None:
             logger.warning("预热失败 %s: %s", url.split("?")[0], type(exc).__name__)
 
 
-async def keepalive_loop(session, interval: float) -> None:
-    """定期轻请求，避免空闲连接被中间设备或连接池回收"""
+KEEPALIVE_MAX_INTERVAL = 600.0
+KEEPALIVE_WARN_EVERY_AT_CAP = 6
+
+
+async def keepalive_loop(session, interval: float, stop_event: anyio.Event | None = None) -> None:
+    """定期轻请求，避免空闲连接被中间设备或连接池回收；整轮失败时指数退避并节流告警。"""
     urls = [
         "https://api.geetest.com/gettype.php?gt=keepalive",
         "https://api.geevisit.com/get.php?gt=keepalive",
     ]
+    base_interval = float(interval)
+    max_interval = max(base_interval, KEEPALIVE_MAX_INTERVAL)
+    delay = base_interval
+    consecutive_failures = 0
+    capped_failures = 0
     while True:
-        await anyio.sleep(interval)
+        if stop_event is None:
+            await anyio.sleep(delay)
+        else:
+            with anyio.move_on_after(delay):
+                await stop_event.wait()
+            if stop_event.is_set():
+                return
+
+        succeeded = 0
+        errors = []
         for url in urls:
+            endpoint = url.split("?")[0]
             try:
                 await session.get(url)
+                succeeded += 1
             except Exception as exc:  # noqa: BLE001
-                logger.warning("保活失败 %s: %s", url.split("?")[0], type(exc).__name__)
+                errors.append((endpoint, type(exc).__name__))
+
+        if succeeded > 0:
+            if consecutive_failures > 0:
+                logger.info(
+                    "保活恢复 previous_failures=%d reset_interval=%.0fs",
+                    consecutive_failures,
+                    base_interval,
+                )
+            consecutive_failures = 0
+            capped_failures = 0
+            delay = base_interval
+            for endpoint, exc_name in errors:
+                logger.warning("保活失败 %s: %s", endpoint, exc_name)
+            continue
+
+        prev_delay = delay
+        consecutive_failures += 1
+        delay = min(base_interval * (2 ** min(consecutive_failures, 10)), max_interval)
+        at_cap = delay >= max_interval
+        if at_cap:
+            capped_failures += 1
+        summary = ", ".join(f"{ep}:{name}" for ep, name in errors)
+        should_warn = (
+            consecutive_failures == 1
+            or delay > prev_delay
+            or (at_cap and (capped_failures == 1 or capped_failures % KEEPALIVE_WARN_EVERY_AT_CAP == 0))
+        )
+        log = logger.warning if should_warn else logger.debug
+        log(
+            "保活整轮失败 consecutive_failures=%d next_retry_s=%.0f errors=[%s]",
+            consecutive_failures,
+            delay,
+            summary,
+        )
 
 
 class Crack:

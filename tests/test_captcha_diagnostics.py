@@ -263,3 +263,189 @@ class Diagnostics(unittest.TestCase):
             payload.deadline = 0
             self.assertEqual(engine.handle_solve(payload).status_code, 504)
             mock.verify.assert_not_called()
+
+    def test_engine_retries_on_recognition_empty_and_timeout_before_verify(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        config = Mock(TMP_ROOT=root, MAX_CONCURRENCY=1, LOG_LEVEL="INFO")
+        predict = Mock(ModelNotAvailable=type("Unavailable", (Exception,), {}))
+        for name in ("httpx", "httpcore"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+        with patch.dict(sys.modules, config=config, crop_image=Mock(), predict=predict):
+            sys.modules["crack"] = load("engine/crack.py")
+            engine = load("engine/main.py")
+        payload = engine.SolveRequest(**CHALLENGE, deadline=time.monotonic() + 30)
+        with patch.object(engine, "Crack") as factory, \
+                patch.object(engine.time, "sleep"), \
+                patch.object(engine.random, "uniform", return_value=0), \
+                self.assertLogs("taskdock-captcha", level="WARNING") as logs:
+            worker = factory.return_value.__enter__.return_value
+            worker.get_pic.side_effect = [
+                httpx.ReadTimeout("private"),
+                (None, None, "nine"),
+                (None, None, "nine"),
+            ]
+            worker.passtime_target_ms.return_value = worker.elapsed_since_pic_ms.return_value = 0
+            worker.verify.return_value = json.dumps({"data": {"validate": "ok-val", "challenge": "sample"}})
+            predict.predict_onnx_pdl.side_effect = [[], [[1, 2]]]
+            result = engine.handle_solve(payload)
+        self.assertIsInstance(result, dict)
+        self.assertTrue(result["ok"])
+        self.assertEqual(worker.get_pic.call_count, 3)
+        worker.verify.assert_called_once()
+        joined = "\n".join(logs.output)
+        self.assertIn("stage=get_pic", joined)
+        self.assertIn("exc=ReadTimeout", joined)
+        self.assertIn("stage=recognize", joined)
+        self.assertNotIn("private", joined)
+        self.assertEqual(list(root.iterdir()), [])
+
+    def test_engine_timeout_at_verify_logs_stage_without_retry(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        config = Mock(TMP_ROOT=root, MAX_CONCURRENCY=1, LOG_LEVEL="INFO")
+        predict = Mock(ModelNotAvailable=type("Unavailable", (Exception,), {}))
+        for name in ("httpx", "httpcore"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+        with patch.dict(sys.modules, config=config, crop_image=Mock(), predict=predict):
+            sys.modules["crack"] = load("engine/crack.py")
+            engine = load("engine/main.py")
+        payload = engine.SolveRequest(**CHALLENGE, deadline=time.monotonic() + 30)
+        with patch.object(engine, "Crack") as factory, \
+                patch.object(engine.time, "sleep"), \
+                patch.object(engine.random, "uniform", return_value=0), \
+                self.assertLogs("taskdock-captcha", level="WARNING") as logs:
+            worker = factory.return_value.__enter__.return_value
+            worker.get_pic.return_value = (None, None, "nine")
+            worker.passtime_target_ms.return_value = worker.elapsed_since_pic_ms.return_value = 0
+            predict.predict_onnx_pdl.return_value = [[1, 2]]
+            worker.verify.side_effect = httpx.ReadTimeout("private")
+            result = engine.handle_solve(payload)
+        self.assertEqual(result.status_code, 504)
+        worker.verify.assert_called_once()
+        joined = "\n".join(logs.output)
+        self.assertIn("stage=verify", joined)
+        self.assertIn("exc=ReadTimeout", joined)
+        self.assertNotIn("private", joined)
+
+    def test_predict_onnx_pdl_fallback_and_low_confidence(self):
+        import numpy as np
+        from PIL import Image
+
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        for idx in range(10):
+            Image.new("RGB", (10, 10), (idx, idx, idx)).save(root / f"cropped_{idx}.jpg")
+
+        config = SimpleNamespace(
+            NINE_MODEL="dummy.onnx",
+            CLICK_MODEL="click.onnx",
+            YOLO_MODEL="yolo.onnx",
+            DINO_MODEL="dino.onnx",
+            DINO_HEAD_MODEL="head.onnx",
+            MODEL_DIR=root,
+        )
+        fake_ort = SimpleNamespace(
+            get_device=lambda: "CPU",
+            InferenceSession=Mock(),
+        )
+        with patch.dict(sys.modules, config=config, crop_image=Mock(
+            crop_image=Mock(), bytes_to_pil=Mock()), onnxruntime=fake_ort):
+            predict_mod = load("engine/predict.py")
+
+        # 4 classes: target top-1=0, top-2=1 (high enough softmax prob ~0.32)
+        # sub-images 0..8: none has top-1==0 or top-2==0; sub-image 2 has top-1==1
+        outputs_hit = np.full((10, 4), -5.0, dtype=np.float32)
+        for i in range(9):
+            outputs_hit[i, 2] = 2.0
+            outputs_hit[i, 3] = 1.0
+        outputs_hit[2, 1] = 3.0
+        outputs_hit[9] = np.array([1.0, 0.5, -5.0, -5.0], dtype=np.float32)
+
+        session = Mock()
+        session.get_inputs.return_value = [SimpleNamespace(name="x")]
+        session.run.return_value = [outputs_hit]
+        with patch.object(predict_mod, "get_session", return_value=session):
+            self.assertEqual(predict_mod.predict_onnx_pdl(root), [[1, 3]])
+
+        # Low confidence: target logits uniform across 10 classes -> top-2 prob = 0.10 < 0.15
+        outputs_low = np.zeros((10, 10), dtype=np.float32)
+        for i in range(9):
+            outputs_low[i, 2] = 5.0
+            outputs_low[i, 3] = 4.0
+        outputs_low[2, 1] = 5.0
+        outputs_low[9, 0] = 0.01  # top-1=0, all others ~0.10 < 0.15
+        session.run.return_value = [outputs_low]
+        with patch.object(predict_mod, "get_session", return_value=session):
+            self.assertEqual(predict_mod.predict_onnx_pdl(root), [])
+
+    def test_keepalive_exponential_backoff_cap_throttle_and_recovery(self):
+        with patch.dict(sys.modules, config=SimpleNamespace()):
+            engine = load("engine/crack.py")
+
+        sleeps = []
+        # 2 urls per round: 10 full-failure rounds (20 raises), then 1 success round (2 returns)
+        session = AsyncMock()
+        session.get.side_effect = (
+            [httpx.ConnectTimeout("private")] * 20
+            + [SimpleNamespace(status_code=200), SimpleNamespace(status_code=200)]
+            + [RuntimeError("stop-loop")]
+        )
+
+        async def fake_sleep(delay):
+            sleeps.append(delay)
+            if len(sleeps) > 11:
+                raise asyncio.CancelledError
+
+        with patch.object(engine.anyio, "sleep", side_effect=fake_sleep), \
+                self.assertLogs(engine.logger, level="INFO") as logs:
+            async def run():
+                try:
+                    await engine.keepalive_loop(session, 60.0)
+                except (asyncio.CancelledError, RuntimeError):
+                    pass
+            asyncio.run(run())
+
+        self.assertEqual(
+            sleeps,
+            [60.0, 120.0, 240.0, 480.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 600.0, 60.0],
+        )
+        warnings = [m for m in logs.output if "WARNING" in m]
+        # Rounds 1..4 (ramp to cap) + round 9 (capped_failures == 6) => 5 warnings total
+        self.assertEqual(len(warnings), 5)
+        self.assertIn("consecutive_failures=1", warnings[0])
+        self.assertIn("next_retry_s=120", warnings[0])
+        self.assertIn("consecutive_failures=9", warnings[-1])
+        self.assertIn("next_retry_s=600", warnings[-1])
+        self.assertNotIn("private", "\n".join(logs.output))
+        infos = [m for m in logs.output if "INFO" in m]
+        self.assertTrue(any("保活恢复" in m and "previous_failures=10" in m for m in infos))
+
+    def test_keepalive_stops_promptly_during_backoff(self):
+        with patch.dict(sys.modules, config=SimpleNamespace()):
+            engine = load("engine/crack.py")
+
+        session = AsyncMock()
+        session.get.side_effect = httpx.ConnectTimeout("private")
+        stop = None
+
+        async def run_with_event():
+            nonlocal stop
+            stop = engine.anyio.Event()
+            async with engine.anyio.create_task_group() as tg:
+                tg.start_soon(engine.keepalive_loop, session, 600.0, stop)
+                await engine.anyio.sleep(0.05)
+                stop.set()
+
+        t0 = time.monotonic()
+        asyncio.run(run_with_event())
+        self.assertLess(time.monotonic() - t0, 1.0)
+
+        async def run_with_cancel():
+            async with engine.anyio.create_task_group() as tg:
+                tg.start_soon(engine.keepalive_loop, session, 600.0)
+                await engine.anyio.sleep(0.05)
+                tg.cancel_scope.cancel()
+
+        t1 = time.monotonic()
+        asyncio.run(run_with_cancel())
+        self.assertLess(time.monotonic() - t1, 1.0)

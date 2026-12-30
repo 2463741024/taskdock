@@ -176,7 +176,7 @@ class PublishConsistency(unittest.TestCase):
         modules = {row["id"]: row for row in rows}
         self.assertFalse(check_publish_repo.RETIRED_MODULES.intersection(modules))
         captcha = modules["miyoushe-captcha"]
-        self.assertEqual(captcha["version"], "1.1.7")
+        self.assertEqual(captcha["version"], "1.1.8")
         with zipfile.ZipFile(io.BytesIO(files["catalog/" + check_publish_repo.package_path(captcha)])) as package:
             self.assertIn("module.json", package.namelist())
             self.assertFalse(any(name.lower().endswith(".onnx") for name in package.namelist()))

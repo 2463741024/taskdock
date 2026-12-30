@@ -3,6 +3,10 @@
 ## 当前任务
 
 - **项目身份锁**：`projects/TaskDock`｜入口：`projects/TaskDock/PROJECT_STATUS.md`
+- **`miyoushe-captcha 1.1.8` 单插件补丁发版（2026-12-30）**：
+  - [x] `engine/crack.py` 补齐 `keepalive_loop` 指数退避（上限 `600s`）、可中断等待、成功复位与告警降噪；合并前单 `engine/main.py`（`VERSION=1.0.3`）重试与阶段日志、`engine/predict.py` top-2 兜底与 `sub_count`/`nan_to_num` 防护；`tests/test_captcha_diagnostics.py` 新增退避与中断单测。
+  - [x] 升版 `miyoushe-captcha` `1.1.7 → 1.1.8`（`runtime.assets` 模型清单与哈希未变），重打包 `miyoushe-captcha/1.1.8.zip`（40,302 字节，13 成员，SHA-256 `5b6d9d7d094c7fcda844df9be7f06d79b8576e30afae71c9fe1cb62f66ef4eae`，不含 `.onnx`）；框架版本保持 `2.8.8`，原地刷新 `taskdock-redeploy-2.8.8.tar.gz`（560,416 字节，SHA-256 `f5ba8ef76ea2f992fd3447a6e55fab5b43aad8be9a9b9654534925eb3dca9da6`）。
+  - [ ] 待完成：一致性校验、双仓推送及 NAS 目录同步 / 控制台升级核验。
 - **`codex-reset-watch 1.0.2` 单插件补丁发版（2026-12-26）**：
   - [x] `project/modules_src/codex-reset-watch/client.py` 增补 `scheduled_reset.scheduled_for` 解析，`tests/test_codex_reset_watch.py` 补充 `test_live_scheduled_for_sample_parsed_and_rendered`；插件版本 `1.0.1 → 1.0.2`，同步更新 `tests/test_runtime.py:445`。
   - [x] 重打包 `codex-reset-watch/1.0.2.zip`（15,025 字节，SHA-256 `f909f498e9e68f3aff5d95581382fec650abd388734db0f6635209567613f0bc`）；框架版本保持 `2.8.8`、其余 17 个维护插件版本不变、未触碰 NAS 容器；为满足 `check_publish_repo.py` 逐字节一致性门禁，经用户授权原地刷新 `taskdock-redeploy-2.8.8.tar.gz`（558,274 字节，SHA-256 `b30191ddd0687926a49006cf038d2f1b4a6fe9653b2578b75c729f99731a101b`）。
