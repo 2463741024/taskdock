@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { runInNewContext } from "node:vm";
+import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { registerHooks } from "node:module";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -11,41 +11,67 @@ import {
   createRequestSignal,
   request,
 } from "../../project/static/resilience.js";
+import { availableRoutes, compareModules, moduleRank, normalizeNavRank, pluginIcon } from "../../project/static/console/metadata.js";
+import { createDashboard } from "../../project/static/console/dashboard.js";
+import { createInstallations } from "../../project/static/console/installations.js";
+import { createNavigation } from "../../project/static/console/navigation.js";
+import { createPlugins } from "../../project/static/console/plugins.js";
+import { createSettings } from "../../project/static/console/settings.js";
 
-test("access icons initialize only on access pages with lucide placeholders", async () => {
-  const script = await readFile(new URL("../../project/static/access.js", import.meta.url), "utf8");
-  for (const hasAccessIcon of [false, true]) {
-    let calls = 0;
-    runInNewContext(script, {
-      document: {
-        querySelector: selector => hasAccessIcon && selector === ".access-page [data-lucide]" ? {} : null,
-        querySelectorAll: () => [],
-        getElementById: () => null,
-        addEventListener() {},
-      },
-      window: { addEventListener() {}, lucide: { createIcons() { calls++; } } },
-    });
-    assert.equal(calls, hasAccessIcon ? 1 : 0);
-  }
-});
-
-test("versioned resilience initializes the matching request module before exporting", async t => {
-  // Force ESM URL semantics for request.js, which also runs as a classic script.
+// Give classic scripts ESM URL semantics so each query runs in a fresh module.
+async function esmFixture(t, names) {
   const tmp = new URL("../../.tmp/", import.meta.url);
   await mkdir(tmp, { recursive: true });
   const dir = await mkdtemp(new URL("resilience-", tmp));
   t.after(() => rm(dir, { recursive: true, force: true }));
   await writeFile(join(dir, "package.json"), '{"type":"module"}');
-  for (const name of ["resilience.js", "request.js"]) {
+  for (const name of names) {
     await copyFile(new URL(`../../project/static/${name}`, import.meta.url), join(dir, name));
   }
+  return name => pathToFileURL(join(dir, name));
+}
+
+test("access icons initialize only on access pages with lucide placeholders", async t => {
+  const file = await esmFixture(t, ["access.js"]);
+  t.after(() => { delete globalThis.document; delete globalThis.window; });
+  for (const hasAccessIcon of [false, true]) {
+    let calls = 0;
+    globalThis.document = {
+      querySelector: selector => hasAccessIcon && selector === ".access-page [data-lucide]" ? {} : null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      addEventListener() {},
+    };
+    globalThis.window = { addEventListener() {}, lucide: { createIcons() { calls++; } } };
+    await import(`${file("access.js")}?icons=${hasAccessIcon}`);
+    assert.equal(calls, hasAccessIcon ? 1 : 0);
+  }
+});
+
+test("console entry imports without a browser and forwards its query through nested modules", async t => {
+  const imports = [];
+  const hook = registerHooks({
+    resolve(specifier, context, nextResolve) {
+      if (context.parentURL?.includes("/project/static/")) imports.push(specifier);
+      return nextResolve(specifier, context);
+    },
+  });
+  t.after(() => hook.deregister());
+  await import("../../project/static/app.js?v=fixture");
+  const expected = ["console-view", "console/dashboard", "console/installations", "console/navigation",
+    "console/plugins", "console/settings", "metadata", "metadata"].map(name => `./${name}.js?v=fixture`);
+  assert.deepEqual(imports.sort(), expected.sort());
+});
+
+test("versioned resilience initializes the matching request module before exporting", async t => {
+  const file = await esmFixture(t, ["resilience.js", "request.js"]);
   const original = globalThis.TaskDockRequest;
   try {
     delete globalThis.TaskDockRequest;
-    const versioned = await import(`${pathToFileURL(join(dir, "resilience.js"))}?v=fixture`);
+    const versioned = await import(`${file("resilience.js")}?v=fixture`);
     const loaded = globalThis.TaskDockRequest;
     assert.equal(versioned.request, loaded.request);
-    await import(`${pathToFileURL(join(dir, "request.js"))}?v=fixture`);
+    await import(`${file("request.js")}?v=fixture`);
     assert.equal(globalThis.TaskDockRequest, loaded);
   } finally {
     globalThis.TaskDockRequest = original;
@@ -615,12 +641,32 @@ test("synchronous run() throw and throwing onError are isolated and do not leak 
   controller.dispose();
 });
 
-// Exercise the console's actual bindings without starting its network bootstrap.
-const consoleSource = await readFile(new URL("../../project/static/app.js", import.meta.url), "utf8");
-function consoleFixture() {
+test("metadata prefers valid declarations and sorts ties and unknown modules deterministically", () => {
+  const custom = { id: "mail-delivery", nav_rank: -1, icon: "custom-2" };
+  assert.equal(moduleRank(custom), -1);
+  assert.equal(pluginIcon(custom), "custom-2");
+  for (const nav_rank of [-10001, 100001, "1", 1.5, null]) {
+    assert.equal(normalizeNavRank(nav_rank), null);
+    assert.equal(moduleRank({ id: custom.id, nav_rank }), 130);
+  }
+  for (const icon of ["Bad", "a b", "x".repeat(41), "x/", 7]) {
+    assert.equal(pluginIcon({ id: custom.id, icon }), "mail");
+  }
+  assert.equal(pluginIcon("constructor"), "puzzle");
+  assert.equal(moduleRank("toString"), Number.MAX_SAFE_INTEGER);
+  assert.deepEqual(["z", "ai-checkin", "a", custom, "miyoushe-sign"].sort(compareModules),
+    [custom, "miyoushe-sign", "ai-checkin", "a", "z"]);
+  const workspace = { id: "automation-workspace", view: true, version: "1.2.5" };
+  const sign = { id: "miyoushe-sign", active: true };
+  assert.equal(availableRoutes([workspace, sign]).sign, true);
+  assert.equal(availableRoutes([workspace, { ...sign, stopping: true }]).sign, false);
+  assert.equal(availableRoutes([{ ...workspace, version: "1.2.4" }, sign]).game, true);
+});
+
+function consoleFixture(overrides = {}) {
   const elements = new Map(), listeners = {}, notices = [];
-  const node = (tag, textContent = "") => ({
-    tag, textContent, value: "", dataset: {}, children: [],
+  const node = (tag, textContent = "", className = "") => ({
+    tag, textContent, className, value: "", dataset: {}, children: [],
     classList: { add() {}, toggle() {}, contains: () => false },
     prepend(...items) { this.children.unshift(...items); },
     append(...items) {
@@ -629,8 +675,11 @@ function consoleFixture() {
     },
     replaceChildren(...items) { this.children = items; },
     querySelectorAll() { return this.children.filter(child => child.tag === "article"); },
-    querySelector() { return null; },
-    addEventListener() {}, add() {},
+    querySelector(selector) { return this.children.find(child => "." + child.className === selector) ?? null; },
+    addEventListener(type, fn) { this["on" + type] = fn; },
+    add(option) { this.append(option); },
+    showModal() { this.open = true; },
+    close() { this.open = false; this.onclose?.(); },
     getAttribute(key) { return this[key]; },
     setAttribute(key, value) { this[key] = value; },
     removeAttribute(key) { delete this[key]; },
@@ -647,26 +696,108 @@ function consoleFixture() {
   const cards = ["all", "running", "updates", "attention"].map(metricFilter => ({ dataset: { metricFilter } }));
   const document = {
     body: node("body"), addEventListener() {},
-    querySelector: selector => selector === ".content" ? $("content") : null,
+    querySelector: selector => {
+      if (selector === ".content") return $("content");
+      if (selector === "dialog[open]" && $("plugin-dialog").open) return $("plugin-dialog");
+      return null;
+    },
     querySelectorAll: selector => ({ ".metric-card": cards, "[data-plugin-tab]": tabs })[selector] || [],
   };
   $("settings").elements = { theme: {} };
   $("sidebar").querySelector = () => node("a");
   const location = { hash: "" };
-  const app = runInNewContext(`${consoleSource.slice(consoleSource.indexOf("const titles ="), consoleSource.indexOf("init().catch("))}
-    navigationRoute = "plugins";
-    notice = text => notices.push(text);
-    ({ state, renderMetrics, renderInstallation, renderTimeline,
-       mountModules() { modulesLoaded = true; renderInstalled(); renderCatalog(); },
-       health(data, force) { schedulerHealth = data; renderSchedulerHealth({ force }); } })
-  `, {
-    $, node, icon: node, icons() {}, document, location, notices, createPartitionController, Event, Option: class {},
-    window: new EventTarget(), matchMedia: () => new EventTarget(),
+  const window = {
+    location, matchMedia: () => new EventTarget(),
+    sessionStorage: { getItem() {}, removeItem() {} },
     addEventListener: (name, fn) => { listeners[name] = fn; },
+    Option: class { constructor(text, value) { this.text = text; this.value = value; } },
+  };
+  const state = {
+    modules: { installed: [], catalog: [], updates: [], pending: [], origins: {} },
+    navigationRoute: "plugins", sourceRows: [],
+  };
+  const context = {
+    $, node, icon: node, icons() {}, document, window, state, systemTheme: new EventTarget(),
+    notice: text => notices.push(text), run: (_, action) => action(),
+    button: (label, action) => Object.assign(node("button", label), { onclick: action }),
+    ...overrides,
+  };
+  const dashboard = createDashboard(context);
+  const installations = createInstallations(context);
+  const settings = createSettings({ ...context, onSourcesChanged: renderLists });
+  createNavigation({ ...context, ...settings });
+  const plugins = createPlugins({
+    ...context, ...installations, savePolicy: settings.savePolicy, renderSchedulerHealth: dashboard.renderSchedulerHealth,
   });
+  function renderLists() {
+    plugins.renderInstalled();
+    plugins.renderCatalog();
+  }
   const key = key => listeners.keydown({ key, target: document.activeElement, preventDefault() {} });
-  return { ...app, $, tabs, cards, location, document, key, notices };
+  return {
+    $, tabs, cards, location, document, key, notices, state, ...plugins, ...settings, ...installations, ...dashboard,
+    mountModules() { state.modulesLoaded = true; renderLists(); },
+  };
 }
+
+test("open plugin details follow source loads, polling and removal without losing feedback", async () => {
+  let resolveSources;
+  const actions = [];
+  const { $, state, mountModules, loadSources, renderInstalled, key, document } = consoleFixture({
+    api(path) {
+      assert.equal(path, "sources");
+      return new Promise(resolve => { resolveSources = resolve; });
+    },
+    lifecycle: (item, action) => actions.push([item.version, action]),
+  });
+  const loading = loadSources();
+  const first = { id: "a", title: "Alpha", version: "1", error: "failed" };
+  state.modules.installed = [first];
+  state.modules.origins.a = "remote";
+  mountModules();
+  const dialog = $("plugin-dialog"), controls = $("plugin-controls");
+  const open = () => $("installed").children[0].children.at(-1).children.at(-1).onclick();
+  const policy = () => controls.children[0].children[1];
+  const origin = () => controls.children[1].children[1];
+  const buttons = () => controls.children[2].children;
+  assert.equal(controls.children.length, 0);
+  open();
+  assert.equal(dialog.open, true);
+  assert.equal($("plugin-heading").textContent, "Alpha · 1");
+  assert.deepEqual(buttons().map(el => el.textContent), ["修复插件", "启用", "卸载"]);
+  key("/");
+  assert.notEqual(document.activeElement, $("plugin-search"));
+  const status = { className: "dialog-status", textContent: "feedback", remove() { dialog.children = []; } };
+  dialog.append(status);
+  assert.equal(origin().children.length, 2);
+  resolveSources({ sources: [{ id: "remote", name: "Remote" }] });
+  await loading;
+  assert.deepEqual(origin().children.map(option => option.value), ["", "local", "remote"]);
+  assert.equal(origin().value, "remote");
+  assert.equal(dialog.querySelector(".dialog-status"), status);
+
+  const updated = { id: "a", title: "Beta", version: "2", active: true, view: true, description: "ready" };
+  state.modules = { ...state.modules, installed: [updated], origins: { a: "local" } };
+  state.settings = { policies: { a: "fixed" } };
+  renderInstalled();
+  assert.equal($("plugin-heading").textContent, "Beta · 2");
+  assert.equal($("plugin-description").textContent, "ready");
+  assert.equal(origin().value, "local");
+  assert.equal(policy().value, "fixed");
+  assert.deepEqual(buttons().map(el => el.textContent), ["停止", "打开", "卸载"]);
+  buttons()[0].onclick();
+  assert.deepEqual(actions, [["2", "stop"]]);
+  assert.equal(dialog.querySelector(".dialog-status").textContent, "feedback");
+  const unchanged = origin();
+  renderInstalled();
+  assert.equal(origin(), unchanged);
+  $("close-plugin").onclick();
+  open();
+  assert.equal(dialog.querySelector(".dialog-status"), null);
+  state.modules.installed = [];
+  renderInstalled();
+  assert.equal(dialog.open, false);
+});
 
 test("both plugin tabs accept filters before the first successful core response", () => {
   const { $, tabs, state, mountModules } = consoleFixture();
@@ -679,8 +810,8 @@ test("both plugin tabs accept filters before the first successful core response"
   $("catalog-install-filter").value = "available";
   $("catalog-install-filter").onchange();
 
-  state.installed.push({ id: "alpha", title: "Alpha", version: "1" });
-  state.catalog = ["alpha", "beta"].map(id => ({ id, title: id, version: "1", source: "local", requires: [] }));
+  state.modules.installed.push({ id: "alpha", title: "Alpha", version: "1" });
+  state.modules.catalog = ["alpha", "beta"].map(id => ({ id, title: id, version: "1", source: "local", requires: [] }));
   mountModules();
   assert.equal($("installed-empty").hidden, false);
   assert.equal($("catalog-empty").hidden, false);
@@ -691,13 +822,13 @@ test("both plugin tabs accept filters before the first successful core response"
 
 test("metric drill-down resets stale filters and the banner prioritizes available updates", () => {
   const { $, tabs, cards, location, state, mountModules, renderMetrics } = consoleFixture();
-  state.installed = [
+  state.modules.installed = [
     { id: "a", title: "A", active: true },
     { id: "b", title: "B", active: true, error: "failed" },
     { id: "c", title: "C", environment_ready: false },
     { id: "d", title: "D" },
   ];
-  state.updates.push({ id: "a", version: "2" });
+  state.modules.updates.push({ id: "a", version: "2" });
   mountModules();
   renderMetrics();
   const metricIds = ["installed", "active", "updates", "errors"];
@@ -720,7 +851,7 @@ test("metric drill-down resets stale filters and the banner prioritizes availabl
   }
   $("update-notice").onclick();
   assert.deepEqual(filters(), expected[2]);
-  state.updates.length = 0;
+  state.modules.updates.length = 0;
   $("update-notice").onclick();
   assert.deepEqual(filters(), expected[3]);
 });
@@ -728,12 +859,12 @@ test("metric drill-down resets stale filters and the banner prioritizes availabl
 test("catalog searches historical descriptions and combines installation filters without rebuilding rows", () => {
   const { $, state, mountModules, document } = consoleFixture();
   const release = { source: "local", version: "2", sha256: "new", requires: [] };
-  state.catalog = [
+  state.modules.catalog = [
     { ...release, id: "alpha", title: "模块一" },
     { ...release, id: "alpha", title: "模块一", version: "1", description: "旧版归档" },
     { ...release, id: "beta", title: "模块二" },
   ];
-  state.installed.push({ id: "alpha", version: "2" });
+  state.modules.installed.push({ id: "alpha", version: "2" });
   mountModules();
   const [first, second, empty] = $("catalog").children;
   const search = $("catalog-search"), select = $("catalog-install-filter");
@@ -799,7 +930,7 @@ test("identical installation snapshots preserve log text, scroll, progress and m
 });
 
 test("timeline ignores sampling time and scheduler badges refresh on change or host replacement", () => {
-  const { $, renderTimeline, health } = consoleFixture();
+  const { $, renderTimeline, renderSchedulerHealth } = consoleFixture();
   const data = { at: 1, items: [], errors: [], overdue: 0 };
   renderTimeline(data);
   const row = $("task-timeline").children[0];
@@ -811,14 +942,14 @@ test("timeline ignores sampling time and scheduler badges refresh on change or h
   const host = $("identity");
   $("installed").append({ tag: "article", dataset: { plugin: "a" }, querySelector: () => host });
   const snapshot = { a: { scheduler_state: "idle" } };
-  health(snapshot);
-  health(structuredClone(snapshot));
+  renderSchedulerHealth({ data: snapshot });
+  renderSchedulerHealth({ data: structuredClone(snapshot) });
   assert.equal(host.children.length, 1);
   host.replaceChildren();
-  health(snapshot, true);
+  renderSchedulerHealth({ force: true });
   assert.equal(host.children[0].dataset.schedulerState, "ok");
   host.replaceChildren();
-  health({ a: { scheduler_state: "running" } });
+  renderSchedulerHealth({ data: { a: { scheduler_state: "running" } } });
   assert.equal(host.children[0].dataset.schedulerState, "running");
 });
 
