@@ -329,8 +329,11 @@ class Diagnostics(unittest.TestCase):
         self.assertNotIn("private", joined)
 
     def test_predict_onnx_pdl_fallback_and_low_confidence(self):
-        import numpy as np
-        from PIL import Image
+        try:
+            import numpy as np
+            from PIL import Image
+        except ImportError:
+            self.skipTest("numpy and Pillow are required for ONNX prediction test")
 
         root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         for idx in range(10):
