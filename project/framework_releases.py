@@ -2,6 +2,14 @@
 
 FRAMEWORK_RELEASES = [
     {
+        "version": "2.8.9",
+        "changes": [
+            "控制台前端按域拆分为 `console/{dashboard,installations,metadata,navigation,plugins,settings}.js` 模块，精简 `app.js` 体积并保持单页无构建运行。",
+            "优化总览指标卡钻取筛选、目录状态筛选与按需轮询调度，减少失活页面后台无效请求并同步详情弹窗状态。",
+            "清理历史一次性发布与部署脚本，刷新维护文档；仅更新框架，18 个维护插件版本均不变（含 `miyoushe-captcha 1.1.8`、`codex-reset-watch 1.0.2`）。",
+        ],
+    },
+    {
         "version": "2.8.8",
         "changes": [
             "打磨控制台与登录页 10 项界面与交互细节：总览卡片补充「打开」入口，已安装插件表操作列防裁切且窄屏自动换行，总览指标卡 2x2 左边界对齐，时间线窄屏重排防挤压，搜索栏支持 `/` 快捷键与「清空筛选」按钮。",
