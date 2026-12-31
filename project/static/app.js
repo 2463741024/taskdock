@@ -36,6 +36,8 @@ let settings = null,
   schedulerHealth = {},
   sourceRows = [],
   lastSignature,
+  lastTimelineSignature,
+  lastSchedulerSignature,
   moduleETag,
   refreshingCount = 0,
   actionBusy = false;
@@ -48,9 +50,11 @@ let settingTab = "general";
 let sourceSaving = false;
 let sourceOriginal = "";
 let sourceClosing = false;
-let pluginSearch = "";
-let updatesOnly = false;
-let statusFilter = "";
+const pluginSearch = $("plugin-search");
+const updateFilter = $("update-filter");
+const statusFilter = $("plugin-status-filter");
+const catalogSearch = $("catalog-search");
+const catalogInstallFilter = $("catalog-install-filter");
 let returningToLogin = false;
 let settingsSeq = 0;
 let dependencyEdit = 0, dependencyDirty = false;
@@ -66,6 +70,9 @@ let navigationRoute;
 let navigationHash = location.hash;
 const missedTasks = new Set();
 function renderTimeline(data) {
+  // The response timestamp changes on every poll, even when the schedule does not.
+  const signature = JSON.stringify([data.overdue, data.items, data.errors]);
+  if (signature === lastTimelineSignature) return;
   const container = $("task-timeline");
   container.replaceChildren();
   $("timeline-summary").textContent = data.overdue ? `${data.overdue} 项逾期` : "";
@@ -85,6 +92,7 @@ function renderTimeline(data) {
   }
   for (const error of data.errors) container.append(node("p", error.message, "muted"));
   if (!data.items.length && !data.errors.length) container.append(node("p", "暂无已启用的任务计划", "muted"));
+  lastTimelineSignature = signature;
 }
 const SAFE_ICON_NAME = /^[a-z0-9-]{1,40}$/;
 const NAV_RANK_MIN = -10000;
@@ -486,6 +494,7 @@ function route(manual = false) {
     if (current && navigationRoute !== key) setNavigationExpanded(group, true);
   });
   navigationRoute = key;
+  void resilience.syncActive("route");
   navigationHash = location.hash;
   const mail = settingsPage && settingTab === "mail";
   const container = mail ? $("settings-mail") : document.querySelector("main");
@@ -526,15 +535,22 @@ $("open-navigation").addEventListener("click", () => setMobileNavigation(true));
 $("close-navigation").addEventListener("click", () => setMobileNavigation(false, true));
 $("navigation-backdrop").addEventListener("click", () => setMobileNavigation(false, true));
 addEventListener("keydown", (event) => {
-  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
-      !$("installed-panel").hidden && $("installed-panel").closest('[data-page="plugins"]:not([hidden])') &&
-      !document.activeElement?.matches("input, textarea, select") &&
-      !document.activeElement?.isContentEditable && !document.querySelector("dialog[open]")) {
-    event.preventDefault();
-    $("plugin-search").focus();
-  }
   if (event.key === "Escape" && document.body.classList.contains("navigation-open")) {
     setMobileNavigation(false, true);
+    return;
+  }
+  if (navigationRoute !== "plugins" || event.isComposing || document.querySelector("dialog[open]") ||
+      document.body.classList.contains("navigation-open")) return;
+  const search = $("installed-panel").hidden ? catalogSearch : pluginSearch;
+  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+      !document.activeElement?.matches("input, textarea, select") &&
+      !document.activeElement?.isContentEditable) {
+    event.preventDefault();
+    search.focus();
+  } else if (event.key === "Escape" && event.target === search && search.value) {
+    event.preventDefault();
+    search.value = "";
+    search.dispatchEvent(new Event("input", { bubbles: true }));
   }
 });
 addEventListener("hashchange", () => {
@@ -648,6 +664,10 @@ function renderNavigation() {
 function phase(item) {
   return item.stopping ? "停止中" : item.environment_ready === false ? "环境缺失" : item.active ? "运行中" : "已停止";
 }
+function pluginStatus(item) {
+  if (item.error || item.stopping || item.environment_ready === false) return "attention";
+  return item.active ? "running" : "stopped";
+}
 const LEGACY_PLUGIN_ICONS = Object.freeze({
   "automation-workspace": "layout-dashboard", "miyoushe-account": "users", "miyoushe-sign": "calendar-check",
   "genshin-redeem": "ticket", "mail-delivery": "mail", "ai-checkin": "sparkles",
@@ -660,15 +680,40 @@ function pluginIcon(itemOrId) {
   if (typeof item?.icon === "string" && SAFE_ICON_NAME.test(item.icon)) return item.icon;
   return id && Object.hasOwn(LEGACY_PLUGIN_ICONS, id) ? LEGACY_PLUGIN_ICONS[id] : "puzzle";
 }
-function filterInstalled() {
+function filterPlugins(listId, search, matches) {
+  if (!modulesLoaded) return;
+  const keyword = search.value.trim().toLowerCase();
   let visible = 0;
-  for (const row of $("installed").querySelectorAll("article")) {
-    row.hidden = !(row.dataset.search.includes(pluginSearch.toLowerCase()) &&
-      (!updatesOnly || row.dataset.update === "true") &&
-      (!statusFilter || row.dataset.status === statusFilter));
+  for (const row of $(listId).querySelectorAll("article")) {
+    row.hidden = !(row.dataset.search.includes(keyword) && matches(row.dataset));
     if (!row.hidden) visible++;
   }
-  $("installed-empty").hidden = visible > 0;
+  $(listId + "-empty").hidden = visible > 0;
+}
+function filterInstalled() {
+  const updatesOnly = updateFilter.getAttribute("aria-pressed") === "true";
+  filterPlugins("installed", pluginSearch, row =>
+    (!updatesOnly || row.update === "true") && (!statusFilter.value || row.status === statusFilter.value));
+}
+function filterCatalog() {
+  const status = catalogInstallFilter.value;
+  filterPlugins("catalog", catalogSearch, row =>
+    !status || row.installed === String(status === "installed"));
+}
+function filterEmpty(id, message, reset) {
+  const empty = node("p", message, "empty");
+  empty.id = id;
+  const clear = node("button", "清空筛选");
+  clear.type = "button";
+  clear.onclick = reset;
+  empty.append(" ", clear);
+  return empty;
+}
+function setInstalledFilters(search = "", updates = false, status = "") {
+  pluginSearch.value = search;
+  updateFilter.setAttribute("aria-pressed", String(updates));
+  statusFilter.value = status;
+  filterInstalled();
 }
 function renderInstalled() {
   const list = $("installed"),
@@ -807,8 +852,7 @@ function renderInstalled() {
     article.dataset.plugin = item.id;
     article.dataset.version = item.version;
     article.dataset.update = String(Boolean(candidate));
-    article.dataset.status = item.error || item.stopping || item.environment_ready === false
-      ? "attention" : item.active ? "running" : "stopped";
+    article.dataset.status = pluginStatus(item);
     article.append(text, version, badge, node("span", sourceName, "origin-cell muted"), rowActions);
     list.append(article);
     const tile = node("article");
@@ -849,38 +893,45 @@ function renderInstalled() {
     }
     overview.append(tile);
   }
-  const empty = node("p", "没有符合条件的插件", "empty");
-  empty.id = "installed-empty";
-  const clear = node("button", "清空筛选");
-  clear.type = "button";
-  clear.onclick = () => {
-    pluginSearch = $("plugin-search").value = "";
-    updatesOnly = false;
-    $("update-filter").setAttribute("aria-pressed", "false");
-    statusFilter = $("plugin-status-filter").value = "";
-    filterInstalled();
-    $("plugin-search").focus();
-  };
-  empty.append(" ", clear);
-  list.append(empty);
-  renderSchedulerHealth();
+  list.append(filterEmpty("installed-empty", "没有符合条件的插件", () => {
+    setInstalledFilters();
+    pluginSearch.focus();
+  }));
+  renderSchedulerHealth({ force: true });
   filterInstalled();
   $("installed-count").textContent = state.installed.length;
   icons();
 }
-$("plugin-search").oninput = (event) => { pluginSearch = event.target.value; filterInstalled(); };
-$("update-filter").onclick = (event) => { updatesOnly = !updatesOnly; event.currentTarget.setAttribute("aria-pressed", String(updatesOnly)); filterInstalled(); };
-$("plugin-status-filter").onchange = event => {
-  statusFilter = event.target.value;
+pluginSearch.oninput = statusFilter.onchange = filterInstalled;
+catalogSearch.oninput = catalogInstallFilter.onchange = filterCatalog;
+updateFilter.onclick = () => {
+  updateFilter.setAttribute("aria-pressed", String(updateFilter.getAttribute("aria-pressed") !== "true"));
   filterInstalled();
 };
 $("close-plugin").onclick = () => $("plugin-dialog").close();
-document.querySelectorAll("[data-plugin-tab]").forEach(tab => tab.onclick = () => {
-  const selected = tab.dataset.pluginTab;
-  document.querySelectorAll("[data-plugin-tab]").forEach(item => item.setAttribute("aria-pressed", String(item === tab)));
+const pluginTabs = document.querySelectorAll("[data-plugin-tab]");
+function selectPluginTab(selected) {
+  pluginTabs.forEach(tab => tab.setAttribute("aria-pressed", String(tab.dataset.pluginTab === selected)));
   $("installed-panel").hidden = selected !== "installed";
   $("catalog-panel").hidden = selected !== "catalog";
+}
+pluginTabs.forEach(tab => tab.onclick = () => selectPluginTab(tab.dataset.pluginTab));
+function openPluginsWithFilter({ tab = "installed", search, updates, status }) {
+  selectPluginTab(tab);
+  setInstalledFilters(search, updates, status);
+  location.hash = "plugins";
+}
+const metricFilters = {
+  all: {},
+  running: { status: "running" },
+  updates: { updates: true },
+  attention: { status: "attention" },
+};
+document.querySelectorAll(".metric-card").forEach(card => {
+  card.onclick = () => openPluginsWithFilter(metricFilters[card.dataset.metricFilter]);
 });
+$("update-notice").onclick = () =>
+  openPluginsWithFilter(state.updates.length ? metricFilters.updates : metricFilters.attention);
 async function install(item, upload = {}) {
   const current = upload.installed_version === undefined
     ? state.installed.find((row) => row.id === item.id)?.version
@@ -918,8 +969,9 @@ $("package-file").onchange = async (event) => {
   const file = event.target.files[0];
   if (!file) return;
   event.target.value = "";
-  if (!file.name.toLowerCase().endsWith(".zip") || file.size > Number(event.target.dataset.maxBytes)) {
-    notice("请选择不超过 700000 字节的插件 ZIP 包", true);
+  const maxBytes = Number(event.target.dataset.maxBytes);
+  if (!file.name.toLowerCase().endsWith(".zip") || file.size === 0 || file.size > maxBytes) {
+    notice(`请选择非空且不超过 ${maxBytes} 字节的插件 ZIP 包`, true);
     return;
   }
   await run($("upload-package"), async () => {
@@ -932,31 +984,44 @@ $("package-file").onchange = async (event) => {
   });
 };
 function renderInstallation(job) {
-  const changed = installation?.id !== job?.id || installation?.state !== job?.state;
+  const previous = installation;
+  const changed = previous?.id !== job?.id || previous?.state !== job?.state;
   installation = job;
-  installationBusy = !!job && ["running", "cancelling"].includes(job.state);
-  $("installation-progress").hidden = !job;
-  $("installation-progress").setAttribute("aria-busy", String(installationBusy));
+  if (changed) {
+    installationBusy = !!job && ["running", "cancelling"].includes(job.state);
+    $("installation-progress").hidden = !job;
+    $("installation-progress").setAttribute("aria-busy", String(installationBusy));
+  }
   if (!job) return;
-  if (changed) $("installation-detail").open = installationBusy || job.state === "failed";
-  const title = state.installed.find(item => item.id === job.module)?.title || job.module;
-  $("installation-title").textContent = `${title} · ${job.version}`;
-  $("installation-phase").textContent = job.phase +
-    (job.total ? ` · ${((job.completed ?? 0) / 1048576).toFixed(1)} / ${(job.total / 1048576).toFixed(1)} MB` : "");
   const bar = $("installation-bar");
-  bar.hidden = !installationBusy;
-  if (job.total) {
-    bar.max = job.total;
-    bar.value = job.completed ?? 0;
-  } else bar.removeAttribute("value");
+  const cancel = $("installation-cancel");
+  if (changed) {
+    $("installation-detail").open = installationBusy || job.state === "failed";
+    bar.hidden = !installationBusy;
+    cancel.hidden = !installationBusy;
+    $("installation-retry").hidden = !["failed", "cancelled"].includes(job.state);
+  }
+  const disabled = cancelPending || job.state === "cancelling" || !job.cancellable;
+  if (cancel.disabled !== disabled) cancel.disabled = disabled;
+  const title = state.installed.find(item => item.id === job.module)?.title || job.module;
+  const heading = `${title} · ${job.version}`;
+  if ($("installation-title").textContent !== heading) $("installation-title").textContent = heading;
+  const phase = job.phase +
+    (job.total ? ` · ${((job.completed ?? 0) / 1048576).toFixed(1)} / ${(job.total / 1048576).toFixed(1)} MB` : "");
+  if ($("installation-phase").textContent !== phase) $("installation-phase").textContent = phase;
+  if (changed || previous.total !== job.total || previous.completed !== job.completed) {
+    if (job.total) {
+      bar.max = job.total;
+      bar.value = job.completed ?? 0;
+    } else bar.removeAttribute("value");
+  }
   const logs = $("installation-logs");
-  const following = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 40;
-  logs.textContent = job.logs.map((line) =>
+  const text = job.logs.map((line) =>
     `[${new Date(line.at * 1000).toLocaleTimeString("zh-CN")}] ${line.text}`).join("\n");
+  if (logs.textContent === text) return;
+  const following = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 40;
+  logs.textContent = text;
   if (following) logs.scrollTop = logs.scrollHeight;
-  $("installation-cancel").hidden = !installationBusy;
-  $("installation-cancel").disabled = cancelPending || job.state === "cancelling" || !job.cancellable;
-  $("installation-retry").hidden = !["failed", "cancelled"].includes(job.state);
 }
 function commitInstallation(job, reqSeq, isWrite = false) {
   if (isWrite) {
@@ -1112,6 +1177,9 @@ function renderCatalog() {
     const article = node("article"),
       text = node("div");
     const existing = state.installed.find((row) => row.id === id);
+    article.dataset.search = [id, ...releases.flatMap(({ item }) => [item.title, item.version, item.description])]
+      .join(" ").toLowerCase();
+    article.dataset.installed = String(Boolean(existing));
     const summary = node("p",
       `${existing ? "当前 " + existing.version + " · " : ""}${releases.length} 个可选版本`);
     const description = node("p");
@@ -1158,7 +1226,12 @@ function renderCatalog() {
     list.append(article);
   }
   $("catalog-count").textContent = groups.size;
-  if (!rows.length) list.append(node("p", "暂无可安装版本"));
+  list.append(filterEmpty("catalog-empty", rows.length ? "没有符合条件的模块" : "暂无可安装版本", () => {
+    catalogSearch.value = catalogInstallFilter.value = "";
+    filterCatalog();
+    catalogSearch.focus();
+  }));
+  filterCatalog();
   const status = state.source_status;
   const github = status?.sources.find(row => row.id === "github");
   const lastOk = github?.last_ok_at
@@ -1489,7 +1562,9 @@ function syncSchedulerHealthHost(host, entry, options = {}) {
   return true;
 }
 
-function renderSchedulerHealth() {
+function renderSchedulerHealth({ force = false } = {}) {
+  const signature = JSON.stringify(schedulerHealth);
+  if (!force && signature === lastSchedulerSignature) return;
   for (const row of $("installed").querySelectorAll("article[data-plugin]")) {
     const host = row.querySelector(".plugin-identity > div");
     if (host) syncSchedulerHealthHost(host, schedulerHealth[row.dataset.plugin]);
@@ -1501,6 +1576,7 @@ function renderSchedulerHealth() {
     const hasEntry = metaHost ? syncSchedulerHealthHost(metaHost, entry, { inline: true }) : false;
     tile.dataset.hasScheduler = hasEntry ? "true" : "false";
   }
+  lastSchedulerSignature = signature;
 }
 
 function hideDegradedStatus(elementId) {
@@ -1572,38 +1648,42 @@ function applyCoreState({ fetchedSettings, snapshot, job, installReqSeq, data, n
     fillSettings(fetchedSettings, snapshot);
     lastSignature = null;
   }
-  commitInstallation(job, installReqSeq, false);
   state = data;
+  commitInstallation(job, installReqSeq, false);
   modulesLoaded = true;
   const signature = JSON.stringify(data);
   if (signature !== lastSignature) {
     renderNavigation();
     renderInstalled();
     renderCatalog();
+    renderMetrics();
     lastSignature = signature;
   } else if (deferredRoute && !frameHasDraft()) route();
-  const errors = state.installed.filter((item) => item.error).length;
-  $("batch-update").hidden = !state.updates.length;
   setHealth(data.degraded ? "degraded" : "ok");
   $("connection-banner").hidden = true;
   $("connection-message").textContent = "";
+  moduleETag = nextETag;
+}
+function renderMetrics() {
+  const statuses = state.installed.map(pluginStatus);
+  const attention = statuses.filter(status => status === "attention").length;
+  $("batch-update").hidden = !state.updates.length;
   for (const [id, value] of Object.entries({
     installed: state.installed.length,
-    active: state.installed.filter((item) => item.active && !item.stopping).length,
+    active: statuses.filter(status => status === "running").length,
     updates: state.updates.length,
-    errors: errors + state.pending.length,
+    errors: attention + state.pending.length,
   }))
     $("metric-" + id).textContent = value;
   $("update-count").textContent = state.updates.length || "";
-  $("update-notice").hidden = !state.updates.length && !errors;
+  $("update-notice").hidden = !state.updates.length && !attention;
   $("update-notice").textContent =
     [
       state.updates.length ? `${state.updates.length} 个插件有可用更新` : "",
-      errors ? `${errors} 个插件需处理，请查看兼容性或运行错误` : "",
+      attention ? `${attention} 个插件需处理，请查看插件状态` : "",
     ]
       .filter(Boolean)
       .join("；") + "。查看插件管理";
-  moduleETag = nextETag;
 }
 
 // Partitioned recovery controller (D-1 health endpoints can attach via resilience.registerPartition).
@@ -1649,6 +1729,7 @@ resilience.registerPartition({
 
 resilience.registerPartition({
   id: "timeline",
+  isActive: () => navigationRoute === "overview",
   critical: false,
   timeoutMs: 10000,
   baseIntervalMs: 5000,
@@ -1682,6 +1763,7 @@ resilience.registerPartition({
 
 resilience.registerPartition({
   id: "scheduler-health",
+  isActive: () => navigationRoute === "overview" || navigationRoute === "plugins",
   critical: false,
   timeoutMs: 8000,
   baseIntervalMs: 5000,
@@ -1716,16 +1798,17 @@ async function refresh({ force = true, includeLoadOnce = true } = {}) {
     if (refreshingCount === 0) delete document.body.dataset.refreshing;
   }
 }
-$("update-notice").onclick = () => {
-  location.hash = "plugins";
-};
-$("check-updates").onclick = (event) =>
-  run(event.currentTarget, async () => {
+function checkUpdates(trigger) {
+  return run(trigger, async () => {
     const result = await api("updates", { action: "check" });
     if (Object.keys(result.errors).length)
       throw new Error(Object.values(result.errors).join("；"));
     return { message: result.updates.length ? `检查完成，发现 ${result.updates.length} 个插件可更新` : "检查完成，暂无可用更新" };
   });
+}
+for (const id of ["check-updates", "plugins-check-updates"]) {
+  $(id).onclick = event => checkUpdates(event.currentTarget);
+}
 $("refresh-local").onclick = (event) =>
   run(event.currentTarget, () => api("modules", { action: "refresh-local" }));
 function showSetting(key) {

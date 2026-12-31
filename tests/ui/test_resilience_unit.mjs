@@ -236,6 +236,65 @@ function createFakeClock() {
   };
 }
 
+test("route changes pause polling, skip global refresh/resume and immediately restart only active work", async () => {
+  const clock = createFakeClock();
+  let active = false, hidden = false;
+  const controller = createPartitionController({ ...clock, isHidden: () => hidden });
+  const calls = [];
+  for (const id of ["timeline", "once"]) {
+    controller.registerPartition({
+      id, loadOnce: id === "once", isActive: () => active,
+      run: ({ reason }) => calls.push([id, reason]),
+    });
+  }
+  await controller.refreshAll({ force: true });
+  await controller.handleResume();
+  assert.deepEqual(calls, []);
+  active = true;
+  await controller.syncActive();
+  await controller.syncActive();
+  assert.deepEqual(calls, [["timeline", "route"], ["once", "route"]]);
+  assert.equal(clock.pendingTimers().length, 1);
+  active = false;
+  await controller.syncActive();
+  assert.equal(clock.pendingTimers().length, 0);
+  await controller.handleResume("online");
+  await clock.advanceBy(30000);
+  assert.equal(calls.length, 2);
+  await controller.retryPartition("timeline");
+  assert.deepEqual(calls.at(-1), ["timeline", "retry"]);
+  assert.equal(clock.pendingTimers().length, 0);
+  active = hidden = true;
+  await controller.syncActive();
+  assert.equal(calls.length, 3);
+  hidden = false;
+  await controller.syncActive("return");
+  await clock.advanceBy(5000);
+  assert.deepEqual(calls.slice(3), [["timeline", "return"], ["timeline", "poll"]]);
+  controller.dispose();
+});
+
+test("route sync neither duplicates in-flight requests nor rearms inactive partitions on settlement", async () => {
+  const clock = createFakeClock();
+  const controller = createPartitionController(clock);
+  let active = true, release;
+  controller.registerPartition({
+    id: "health", isActive: () => active,
+    run: () => new Promise(resolve => { release = resolve; }),
+  });
+  const pending = controller.syncActive();
+  active = false;
+  await controller.syncActive();
+  active = true;
+  await controller.syncActive();
+  assert.equal(controller.getState("health").requestSeq, 1);
+  active = false;
+  release();
+  await pending;
+  assert.equal(clock.pendingTimers().length, 0);
+  controller.dispose();
+});
+
 test("backoffDelay follows 5s -> 10s -> 20s -> 40s -> 60s cap", () => {
   assert.deepEqual(BACKOFF_STEPS_MS, [5000, 10000, 20000, 40000, 60000]);
   assert.equal(backoffDelay(0), 5000);
@@ -554,4 +613,222 @@ test("synchronous run() throw and throwing onError are isolated and do not leak 
   hold("stale");
   assert.equal((await pending).status, "stale");
   controller.dispose();
+});
+
+// Exercise the console's actual bindings without starting its network bootstrap.
+const consoleSource = await readFile(new URL("../../project/static/app.js", import.meta.url), "utf8");
+function consoleFixture() {
+  const elements = new Map(), listeners = {}, notices = [];
+  const node = (tag, textContent = "") => ({
+    tag, textContent, value: "", dataset: {}, children: [],
+    classList: { add() {}, toggle() {}, contains: () => false },
+    prepend(...items) { this.children.unshift(...items); },
+    append(...items) {
+      this.children.push(...items);
+      for (const item of items) if (item.id) elements.set(item.id, item);
+    },
+    replaceChildren(...items) { this.children = items; },
+    querySelectorAll() { return this.children.filter(child => child.tag === "article"); },
+    querySelector() { return null; },
+    addEventListener() {}, add() {},
+    getAttribute(key) { return this[key]; },
+    setAttribute(key, value) { this[key] = value; },
+    removeAttribute(key) { delete this[key]; },
+    focus() { document.activeElement = this; },
+    matches() { return this === $("plugin-search") || this === $("catalog-search"); },
+    dispatchEvent(event) { this["on" + event.type](); },
+  });
+  const $ = id => {
+    if (id === "installed-empty" || id === "catalog-empty") return elements.get(id) ?? null;
+    if (!elements.has(id)) elements.set(id, node(id));
+    return elements.get(id);
+  };
+  const tabs = ["installed", "catalog"].map(pluginTab => ({ ...node("button"), dataset: { pluginTab } }));
+  const cards = ["all", "running", "updates", "attention"].map(metricFilter => ({ dataset: { metricFilter } }));
+  const document = {
+    body: node("body"), addEventListener() {},
+    querySelector: selector => selector === ".content" ? $("content") : null,
+    querySelectorAll: selector => ({ ".metric-card": cards, "[data-plugin-tab]": tabs })[selector] || [],
+  };
+  $("settings").elements = { theme: {} };
+  $("sidebar").querySelector = () => node("a");
+  const location = { hash: "" };
+  const app = runInNewContext(`${consoleSource.slice(consoleSource.indexOf("const titles ="), consoleSource.indexOf("init().catch("))}
+    navigationRoute = "plugins";
+    notice = text => notices.push(text);
+    ({ state, renderMetrics, renderInstallation, renderTimeline,
+       mountModules() { modulesLoaded = true; renderInstalled(); renderCatalog(); },
+       health(data, force) { schedulerHealth = data; renderSchedulerHealth({ force }); } })
+  `, {
+    $, node, icon: node, icons() {}, document, location, notices, createPartitionController, Event, Option: class {},
+    window: new EventTarget(), matchMedia: () => new EventTarget(),
+    addEventListener: (name, fn) => { listeners[name] = fn; },
+  });
+  const key = key => listeners.keydown({ key, target: document.activeElement, preventDefault() {} });
+  return { ...app, $, tabs, cards, location, document, key, notices };
+}
+
+test("both plugin tabs accept filters before the first successful core response", () => {
+  const { $, tabs, state, mountModules } = consoleFixture();
+  tabs[0].onclick();
+  $("plugin-search").value = "beta";
+  $("plugin-search").oninput();
+  tabs[1].onclick();
+  $("catalog-search").value = "alpha";
+  $("catalog-search").oninput();
+  $("catalog-install-filter").value = "available";
+  $("catalog-install-filter").onchange();
+
+  state.installed.push({ id: "alpha", title: "Alpha", version: "1" });
+  state.catalog = ["alpha", "beta"].map(id => ({ id, title: id, version: "1", source: "local", requires: [] }));
+  mountModules();
+  assert.equal($("installed-empty").hidden, false);
+  assert.equal($("catalog-empty").hidden, false);
+  $("catalog-install-filter").value = "installed";
+  $("catalog-install-filter").onchange();
+  assert.equal($("catalog-empty").hidden, true);
+});
+
+test("metric drill-down resets stale filters and the banner prioritizes available updates", () => {
+  const { $, tabs, cards, location, state, mountModules, renderMetrics } = consoleFixture();
+  state.installed = [
+    { id: "a", title: "A", active: true },
+    { id: "b", title: "B", active: true, error: "failed" },
+    { id: "c", title: "C", environment_ready: false },
+    { id: "d", title: "D" },
+  ];
+  state.updates.push({ id: "a", version: "2" });
+  mountModules();
+  renderMetrics();
+  const metricIds = ["installed", "active", "updates", "errors"];
+  const filters = () => [
+    $("plugin-search").value, $("update-filter").getAttribute("aria-pressed"), $("plugin-status-filter").value,
+  ];
+  const expected = [["", "false", ""], ["", "false", "running"], ["", "true", ""], ["", "false", "attention"]];
+  for (const [index, card] of cards.entries()) {
+    tabs[1].onclick();
+    $("plugin-search").value = "old";
+    $("plugin-status-filter").value = "stopped";
+    card.onclick();
+    assert.equal(location.hash, "plugins");
+    assert.equal($("installed-panel").hidden, false);
+    assert.equal($("catalog-panel").hidden, true);
+    assert.deepEqual(filters(), expected[index]);
+    const visible = $("installed").querySelectorAll("article").filter(row => !row.hidden);
+    assert.equal(visible.length, [4, 1, 1, 2][index]);
+    assert.equal(visible.length, Number($("metric-" + metricIds[index]).textContent));
+  }
+  $("update-notice").onclick();
+  assert.deepEqual(filters(), expected[2]);
+  state.updates.length = 0;
+  $("update-notice").onclick();
+  assert.deepEqual(filters(), expected[3]);
+});
+
+test("catalog searches historical descriptions and combines installation filters without rebuilding rows", () => {
+  const { $, state, mountModules, document } = consoleFixture();
+  const release = { source: "local", version: "2", sha256: "new", requires: [] };
+  state.catalog = [
+    { ...release, id: "alpha", title: "模块一" },
+    { ...release, id: "alpha", title: "模块一", version: "1", description: "旧版归档" },
+    { ...release, id: "beta", title: "模块二" },
+  ];
+  state.installed.push({ id: "alpha", version: "2" });
+  mountModules();
+  const [first, second, empty] = $("catalog").children;
+  const search = $("catalog-search"), select = $("catalog-install-filter");
+  for (const word of ["  ALPHA ", "模块一", "归档"]) {
+    search.value = word;
+    search.oninput();
+    assert.deepEqual([first.hidden, second.hidden], [false, true]);
+  }
+  select.value = "available";
+  select.onchange();
+  assert.deepEqual([first.hidden, second.hidden, empty.hidden], [true, true, false]);
+  empty.children.at(-1).onclick();
+  assert.deepEqual([first.hidden, second.hidden, empty.hidden], [false, false, true]);
+  assert.equal(document.activeElement, search);
+  assert.equal(search.value + select.value, "");
+  for (const status of ["available", "installed"]) {
+    select.value = status;
+    select.onchange();
+    assert.deepEqual([first.hidden, second.hidden], [status === "available", status === "installed"]);
+  }
+  assert.equal($("catalog").children[0], first);
+});
+
+test("slash focuses the selected tab search and Escape clears only its keyword", () => {
+  const { $, tabs, key, document, mountModules } = consoleFixture();
+  mountModules();
+  $("catalog-install-filter").value = "installed";
+  for (const [index, id] of ["plugin-search", "catalog-search"].entries()) {
+    tabs[index].onclick();
+    document.activeElement = null;
+    key("/");
+    assert.equal(document.activeElement, $(id));
+    $(id).value = "abc";
+    key("Escape");
+    assert.equal($(id).value, "");
+  }
+  assert.equal($("catalog-install-filter").value, "installed");
+});
+
+test("identical installation snapshots preserve log text, scroll, progress and manual detail state", () => {
+  const { $, renderInstallation } = consoleFixture();
+  const logs = $("installation-logs"), bar = $("installation-bar");
+  let writes = 0, progress = 0, text = "";
+  Object.defineProperty(logs, "textContent", {
+    get: () => text, set(value) { text = value; writes++; },
+  });
+  Object.defineProperty(bar, "value", { set() { progress++; } });
+  Object.assign(logs, { scrollHeight: 100, scrollTop: 0, clientHeight: 90 });
+  const job = { id: "job", state: "running", total: 10, completed: 1, logs: [{ at: 1, text: "start" }] };
+  renderInstallation(job);
+  logs.scrollTop = 5;
+  $("installation-detail").open = false;
+  renderInstallation(structuredClone(job));
+  assert.deepEqual([writes, progress, logs.scrollTop, $("installation-detail").open], [1, 1, 5, false]);
+  renderInstallation({ ...job, completed: 2 });
+  assert.deepEqual([writes, progress], [1, 2]);
+  const failed = { ...job, state: "failed", logs: [{ at: 2, text: "error" }] };
+  renderInstallation(failed);
+  renderInstallation(structuredClone(failed));
+  assert.equal(writes, 2);
+  assert.match(text, /error/);
+  assert.equal($("installation-detail").open, true);
+});
+
+test("timeline ignores sampling time and scheduler badges refresh on change or host replacement", () => {
+  const { $, renderTimeline, health } = consoleFixture();
+  const data = { at: 1, items: [], errors: [], overdue: 0 };
+  renderTimeline(data);
+  const row = $("task-timeline").children[0];
+  renderTimeline({ ...data, at: 2 });
+  assert.equal($("task-timeline").children[0], row);
+  renderTimeline({ ...data, errors: [{ message: "offline" }] });
+  assert.notEqual($("task-timeline").children[0], row);
+
+  const host = $("identity");
+  $("installed").append({ tag: "article", dataset: { plugin: "a" }, querySelector: () => host });
+  const snapshot = { a: { scheduler_state: "idle" } };
+  health(snapshot);
+  health(structuredClone(snapshot));
+  assert.equal(host.children.length, 1);
+  host.replaceChildren();
+  health(snapshot, true);
+  assert.equal(host.children[0].dataset.schedulerState, "ok");
+  host.replaceChildren();
+  health({ a: { scheduler_state: "running" } });
+  assert.equal(host.children[0].dataset.schedulerState, "running");
+});
+
+test("package input rejects empty or oversized files with the configured limit", async () => {
+  const { $, notices } = consoleFixture();
+  for (const size of [0, 43]) {
+    const target = { files: [{ name: "module.zip", size }], dataset: { maxBytes: "42" } };
+    await $("package-file").onchange({ target });
+    assert.equal(target.value, "");
+    assert.match(notices.at(-1), /42 字节/);
+  }
+  assert.equal(notices.length, 2);
 });
