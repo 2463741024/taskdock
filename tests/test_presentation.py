@@ -12,10 +12,13 @@ from test_runtime import ROOT, WORKING, create_app, plugin_headers, release
 
 class PresentationTests(unittest.TestCase):
     def test_ui_navigation_rank_and_sign_overview_contract(self):
-        app_source = (ROOT / "static/app.js").read_text(encoding="utf-8")
-        rank_start = app_source.index("const MODULE_RANK")
-        rank_end = app_source.index("const legacyPlatforms", rank_start)
-        rank_source = app_source[rank_start:rank_end]
+        static = ROOT / "static"
+        modules = {p.stem: p.read_text(encoding="utf-8") for p in (static / "console").glob("*.js")}
+        app_source = "\n".join([(static / "app.js").read_text(encoding="utf-8"), *modules.values()])
+        metadata = modules["metadata"]
+        rank_start = metadata.index("const MODULE_RANK = Object.freeze({")
+        rank_end = metadata.index("});", rank_start)
+        rank_source = metadata[rank_start:rank_end]
         ordered = (
             "miyoushe-account", "automation-workspace", "miyoushe-sign",
             "genshin-redeem", "starrail-codes", "game-updates",
@@ -25,11 +28,11 @@ class PresentationTests(unittest.TestCase):
         positions = [rank_source.index(f'"{name}":') for name in ordered]
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("miyoushe-captcha", app_source)
-        self.assertIn('"starrail-codes": "miyoushe"', app_source)
+        self.assertIn('"starrail-codes": "miyoushe"', metadata)
         self.assertNotIn("const sorted = [...tiles].sort", app_source)
         self.assertIn(
             "group.append(label, customLabel, address, fallbackLabel, check);",
-            app_source,
+            modules["settings"],
         )
 
         home = (ROOT / "templates/index.html").read_text(encoding="utf-8")

@@ -87,12 +87,10 @@
         <button id="update-notice" class="banner" hidden></button>
         <div data-page="overview">
           <div class="metrics">
-            <div>
-              <span>已安装</span><strong id="metric-installed">0</strong>
-            </div>
-            <div><span>运行中</span><strong id="metric-active">0</strong></div>
-            <div><span>可更新</span><strong id="metric-updates">0</strong></div>
-            <div><span>待处理</span><strong id="metric-errors">0</strong></div>
+            <button type="button" class="metric-card" data-metric-filter="all"><span>已安装</span><strong id="metric-installed">0</strong></button>
+            <button type="button" class="metric-card" data-metric-filter="running"><span>运行中</span><strong id="metric-active">0</strong></button>
+            <button type="button" class="metric-card" data-metric-filter="updates"><span>可更新</span><strong id="metric-updates">0</strong></button>
+            <button type="button" class="metric-card" data-metric-filter="attention"><span>待处理</span><strong id="metric-errors">0</strong></button>
           </div>
           <section>
             <div class="section-heading">
@@ -135,7 +133,10 @@
           <div id="installed-panel">
           <div class="section-heading">
             <h2>已安装模块</h2>
-            <button id="refresh-local"><i data-lucide="refresh-cw"></i>刷新本地目录</button>
+            <div class="actions">
+              <button id="plugins-check-updates" type="button"><i data-lucide="refresh-cw"></i>检查更新</button>
+              <button id="refresh-local" type="button"><i data-lucide="folder-sync"></i>刷新本地目录</button>
+            </div>
           </div>
           <div class="plugin-toolbar">
             <label class="search"><i data-lucide="search"></i><input id="plugin-search" type="search" aria-keyshortcuts="/" aria-label="搜索已安装插件" placeholder="搜索插件名称或功能" /></label>
@@ -159,6 +160,14 @@
           </section>
           <section id="catalog-panel" hidden>
             <h2>模块目录</h2>
+            <div class="plugin-toolbar">
+              <label class="search"><i data-lucide="search"></i><input id="catalog-search" type="search" aria-keyshortcuts="/" aria-label="搜索模块目录" placeholder="搜索模块名称、ID 或功能" /></label>
+              <select id="catalog-install-filter" aria-label="按安装状态筛选">
+                <option value="">全部</option>
+                <option value="available">未安装</option>
+                <option value="installed">已安装</option>
+              </select>
+            </div>
             <div id="catalog" class="plugin-list"></div>
           </section>
         </div>

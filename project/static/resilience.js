@@ -39,10 +39,12 @@ export function createPartitionController({
     }
   }
 
+  function loadOnceComplete(entry) {
+    return entry.loadOnce && entry.loadedOnce && entry.consecutiveFailures === 0;
+  }
+
   function shouldScheduleNext(entry) {
-    if (disposed || isHidden()) return false;
-    if (entry.loadOnce && entry.loadedOnce && entry.consecutiveFailures === 0) return false;
-    return true;
+    return !disposed && !isHidden() && entry.isActive() && !loadOnceComplete(entry);
   }
 
   function scheduleNext(entry) {
@@ -53,7 +55,7 @@ export function createPartitionController({
     entry.nextDelayMs = delayMs;
     entry.timerId = setTimeoutFn(() => {
       entry.timerId = null;
-      if (disposed || isHidden()) return;
+      if (!shouldScheduleNext(entry)) return;
       void runPartition(entry.id, { reason: "poll" });
     }, delayMs);
   }
@@ -75,6 +77,7 @@ export function createPartitionController({
       timeoutMs: spec.timeoutMs ?? 8000,
       baseIntervalMs,
       loadOnce: Boolean(spec.loadOnce),
+      isActive: spec.isActive ?? (() => true),
       run: spec.run,
       onSuccess: spec.onSuccess,
       onError: spec.onError,
@@ -212,14 +215,11 @@ export function createPartitionController({
     if (disposed) return { ok: false, results: [], criticalError: null };
     const tasks = [];
     for (const entry of partitions.values()) {
-      if (
-        !includeLoadOnce &&
-        entry.loadOnce &&
-        entry.loadedOnce &&
-        entry.consecutiveFailures === 0
-      ) {
+      if (!entry.isActive()) {
+        clearEntryTimer(entry);
         continue;
       }
+      if (!includeLoadOnce && loadOnceComplete(entry)) continue;
       tasks.push(runPartition(entry.id, { force, resetBackoff, reason }));
     }
     const results = await Promise.all(tasks);
@@ -239,24 +239,19 @@ export function createPartitionController({
 
   function handleResume(reason = "resume") {
     if (disposed || isHidden()) return Promise.resolve({ ok: true, results: [] });
+    return refreshAll({ force: true, resetBackoff: true, includeLoadOnce: false, reason });
+  }
+
+  function syncActive(reason = "route") {
     const tasks = [];
     for (const entry of partitions.values()) {
-      clearEntryTimer(entry);
-      const hadFailure = entry.consecutiveFailures > 0;
-      entry.consecutiveFailures = 0;
-      entry.nextDelayMs = resolveBaseInterval(entry.baseIntervalMs);
-      if (!entry.loadOnce || !entry.loadedOnce || hadFailure) {
-        tasks.push(runPartition(entry.id, { force: true, resetBackoff: true, reason }));
+      if (!shouldScheduleNext(entry)) {
+        clearEntryTimer(entry);
+      } else if (!entry.inFlight && entry.timerId === null) {
+        tasks.push(runPartition(entry.id, { reason }));
       }
     }
-    return Promise.all(tasks).then((results) => {
-      const criticalFailure = results.find((item) => item?.status === "error" && item?.critical);
-      return {
-        ok: !criticalFailure,
-        results,
-        criticalError: criticalFailure?.error || null,
-      };
-    });
+    return Promise.all(tasks);
   }
 
   function retryPartition(id, reason = "retry") {
@@ -290,6 +285,7 @@ export function createPartitionController({
     refreshAll,
     handleHidden,
     handleResume,
+    syncActive,
     retryPartition,
     getState,
     listPartitions,

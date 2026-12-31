@@ -137,8 +137,9 @@ def create(context):
                 hub.close()
 
     def test_all_active_source_plugins_declare_valid_display_metadata(self):
-        app_source = (ROOT / "static/app.js").read_text(encoding="utf-8")
-        self.assertNotIn("codex-reset-watch", app_source)
+        static = ROOT / "static"
+        for path in (static / "app.js", *(static / "console").glob("*.js")):
+            self.assertNotIn("codex-reset-watch", path.read_text(encoding="utf-8"), path.name)
         icon_pattern = re.compile(r"[a-z0-9-]{1,40}")
         for path in sorted((ROOT / "modules_src").glob("*/module.json")):
             raw = json.loads(path.read_text(encoding="utf-8"))
@@ -153,7 +154,7 @@ def create(context):
                     self.assertEqual(validated["nav_rank"], raw["nav_rank"])
 
     def test_frontend_metadata_precedence_and_fallback(self):
-        app_source = (ROOT / "static/app.js").read_text(encoding="utf-8")
+        app_source = (ROOT / "static/console/metadata.js").read_text(encoding="utf-8")
         self.assertIn("normalizeNavRank(item?.nav_rank)", app_source)
         self.assertIn("SAFE_ICON_NAME.test(item.icon)", app_source)
         self.assertIn("Object.hasOwn(MODULE_RANK, id)", app_source)
