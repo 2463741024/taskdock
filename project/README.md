@@ -6,18 +6,29 @@ TaskDock 是可通过 Docker 自托管的插件工作台，统一提供管理登
 
 完整文档集中在 [docs 文档索引](../docs/README.md)。版本沿革见[开发与发布历史](../docs/DEVELOPMENT_HISTORY.md)和[框架逐版本更新](framework_releases.py)。
 
-框架入口和 Docker 配置在本目录。业务插件在 `modules_src/`，测试在 [`../tests/`](../tests/)，离线升级包和历史仓库副本在 [`../artifacts/`](../artifacts/README.md)。
+框架入口和 Docker 配置在本目录。业务插件在 `modules_src/`，测试在 [`../tests/`](../tests/)，离线升级包和历史仓库副本在本地 `../artifacts/`。
 
 | 用途 | 文档 |
 | --- | --- |
 | 新会话接手和当前进度 | [项目状态](../PROJECT_STATUS.md#当前任务) · [历史交接提示词](../docs/review/taskdock_next_session_prompt.md) |
 | 审查结论和分阶段升级 | [审查索引](../docs/review/README.md) · [升级路线图](../docs/review/taskdock_upgrade_roadmap.md) · [2.1.17 执行单](../docs/review/taskdock_2_1_17_execution.md) |
 | 插件开发和日常维护 | [插件编写规范](../docs/PLUGIN_DEVELOPMENT.md) · [维护脚本](../docs/maintenance-scripts.md) |
-| NAS 部署和回退 | [2.8.0 部署基线](../docs/deploy-2.8.0-20261212.md) · [后续生产增量](../docs/STATUS_HISTORY.md#当前任务) |
+| NAS 部署和回退 | [启动](#启动) · [停机维护与回退](#停机维护与回退) |
 
-GitHub 发布基线仍为 `2.8.0`（插件 API `1`）；本地源码、目录与发布副本已升至 `2.8.1`，纳入 12 月 14 日代理改动、`starrail-codes 1.0.3` 和方案 A 网格对齐，待授权统一推送与部署。本地验收见 [Wave C](../docs/wave-c.md)。
+框架 `2.8.x` 保持插件 API `1`。私有源码仓通过 CI 构建 GHCR 镜像，插件与重部署归档由独立发布仓 `artifacts/publish-repo/` 交付。见[决策 D30](../docs/DECISIONS.md)和[项目状态](../PROJECT_STATUS.md#当前任务)。
 
 ## 启动
+
+在本目录使用 [Compose 配置](compose.yaml)，按部署方式二选一：
+
+**拉取 GHCR 镜像**：在部署用的 Compose 副本中移除 `taskdock` 服务的 `build: .`，将 `image` 改为已发布的固定版本（例如 `ghcr.io/2463741024/taskdock:2.8.8`）。保留数据卷和配套的 `./catalog` 挂载。
+
+```sh
+docker compose pull taskdock
+docker compose up -d --no-build
+```
+
+**本地构建**：使用仓库默认的 `build: .` 和 `image: taskdock:local`。
 
 ```sh
 docker compose up -d --build
@@ -35,7 +46,7 @@ NAS 配置示例见 [Compose 配置](../docs/compose.nas.yaml)。将示例复制
 
 登录页可按设备勾选「保持登录（30 天）」。普通登录在浏览器会话结束或 TaskDock 重启后失效，最长 12 小时。常规设置中的「退出所有其他设备」保留当前会话及其原到期时间。HTTPS 部署与旧卷恢复步骤见 [2.1.18 离线升级说明](../docs/offline-2.1.18.md)。
 
-NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Docker 管理界面构建并启动 Compose 项目，或在具备 Docker 权限的终端执行 `docker compose up -d --build`。旧配置中的 `8082` 端口映射可移除。
+NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`，默认使用本地构建。按[启动](#启动)中的对应方式配置并启动 Compose 项目。旧配置中的 `8082` 端口映射可移除。
 
 首次设置时，在具备 Docker 权限的 NAS 终端进入项目目录，执行 `docker compose exec taskdock python -m lan_access`，按提示输入并确认管理密码。之后可从内网访问插件页（端口 8081，路径 `/plugins`）。浏览器设密默认关闭；仅在测试环境中，可设置 `TASKDOCK_LAN_HOST` 并以 `python app.py --setup` 临时开启本机浏览器设密。此入口仅监听应用所在环境的回环端口 `8082`，请勿对外转发。
 
@@ -45,7 +56,7 @@ NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Doc
 
 修改米游社签到或原神兑换的排期前，先启动对应的已安装插件。米游社签到的每日排期最晚为所选业务时区的 `23:59:30`。
 
-插件页的目录和已安装插件卡片会显示可用的简介。下表列出维护插件及可选组件，随包版本以[发布清单](../artifacts/publish-repo/README.md#当前版本与兼容性)为准。
+插件页的目录和已安装插件卡片会显示可用的简介。下表列出维护插件及可选组件，随包版本以对应发布仓的 `catalog.json` 为准。
 
 | 模块 | 用途 |
 | --- | --- |
@@ -54,6 +65,8 @@ NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Doc
 | [米游社验证码](../docs/plugins/miyoushe-captcha.md) | 按需启动本地极验识别器，自动处理签到验证码 |
 | [米游社签到](../docs/plugins/miyoushe-sign.md) | 社区打卡及绑定角色签到 |
 | [原神兑换码](../docs/plugins/genshin-redeem.md) | 从米游社官方源采集国服码，登录后自动或手动兑换 |
+| [星穹铁道兑换码](modules_src/starrail-codes/) | 采集国服前瞻与活动兑换码，去重、合并邮件提醒和一键复制 |
+| [Codex 重置监控](../docs/plugins/codex-reset-watch.md) | 按北京时间展示重置动态，邮件提醒新的普通全局重置预告 |
 | [AI 工具签到](../docs/plugins/ai-checkin.md) | 额度查询、授权和签到，包内自带 AI 适配器 |
 | [邮件通知](../docs/plugins/mail-delivery.md) | 签到日报、兑换结果及可选的业务通知邮件 |
 | [原神活动通知](../docs/plugins/genshin-events.md) | 公开活动订阅、开始及截止提醒，可选邮件通知 |
@@ -70,7 +83,7 @@ NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Doc
 
 社区打卡和游戏角色签到共享每日本地计划时间。`sign_jitter_minutes` 设置前后抖动分钟数（0–120，0 为关闭）。每日计划重启保持一致，限制在同一业务日，手动打卡和签到立即提交。
 
-「米游社验证码」`1.1.1` 需要框架 `2.1.0` 或更新的 2.x 版本，与其他插件一样在插件卡片中启动和停止。启动时拉起包内识别器源码，停止时释放在途请求后的子进程。识别器只监听容器内随机回环端口，健康检查和识别接口使用每次启动生成的内部令牌。专属 Python 依赖和 ONNX 模型随安装准备，不再内置于框架镜像，也不开放 LAN 端口。参考项目未附带 LICENSE，模型和第三方源码的使用、分发受原作者条款约束，详见[插件记录](../docs/plugins/miyoushe-captcha.md)。
+「米游社验证码」的框架兼容范围见[插件清单](modules_src/miyoushe-captcha/module.json)的 `framework` 字段。与其他插件一样，在插件卡片中启动和停止。启动时拉起包内识别器源码，停止时释放在途请求后的子进程。识别器只监听容器内随机回环端口，健康检查和识别接口使用每次启动生成的内部令牌。专属 Python 依赖和 ONNX 模型随安装准备，不再内置于框架镜像，也不开放 LAN 端口。参考项目未附带 LICENSE，模型和第三方源码的使用、分发受原作者条款约束，详见[插件记录](../docs/plugins/miyoushe-captcha.md)。
 
 框架镜像保留通用 Python、Node/npm 和必要系统库；插件可声明独立 Python/Node 依赖及模型资源，安装到 `/data/environments/<id>/<version-sha16>/`。卸载会删除该插件所有独立环境和资源，但保留 `/data/data/<id>/` 内的账号与配置。升级先准备新环境，再检查定时任务保护并切换；准备失败不替换旧版。历史版本环境保留供回退，随插件卸载统一清理。
 
@@ -80,7 +93,7 @@ NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Doc
 
 ### 停机维护与回退
 
-**旧共享存储不能在线逐个升级。** 暂停自动更新，停止主容器，完整备份数据卷、源码和配置，保留旧镜像；配套迁移已安装插件并核对数据后再启动。旧文件不再同步写入，回退必须恢复整卷、旧镜像及原插件版本。见[数据归属](../docs/DEVELOPMENT_HISTORY.md#模块数据归属212)和[完整迁移步骤](../artifacts/publish-repo/CHANGELOG.md#旧共享存储升级)。
+**旧共享存储不能在线逐个升级。** 暂停自动更新，停止主容器，完整备份数据卷、源码和配置，保留旧镜像；配套迁移已安装插件并核对数据后再启动。旧文件不再同步写入，回退必须恢复整卷、旧镜像及原插件版本。见[数据归属](../docs/DEVELOPMENT_HISTORY.md#模块数据归属212)和独立发布仓 `CHANGELOG.md` 中的「旧共享存储升级」。
 
 维护时可将 `scripts/upgrade_installed.py` 挂入新镜像的一次性容器执行，默认仅预备已安装插件的本地新版环境。`--apply` 会切换到本地新版并保留原启用标记，**只能在主容器停止且数据卷已备份后执行**；它不会安装未安装的业务插件，不触发账号任务，也不改变插件更新来源。
 
@@ -116,17 +129,11 @@ NAS 内网示例的 `compose.yaml` 仅发布应用端口 `8081`。使用 NAS Doc
 
 修改模块后先递增其版本。运行 `python scripts/build_catalog.py` 生成目录和 ZIP 包，再把 `catalog/catalog.json` 和 `catalog/packages/` 中的新增 ZIP 同批提交到更新仓库的根目录。
 
-AI 模块的 TypeScript 在 `module_build/ai`。在本目录执行以下命令，生成 `../build/ai/bridge.mjs`，再将文件纳入插件包。完整测试命令见 [本地开发与维护](../docs/maintenance-scripts.md)。
-
-```sh
-npm --prefix module_build/ai run setup
-npm --prefix module_build/ai run bundle
-python scripts/build_catalog.py
-```
+现役 [AI 工具签到](modules_src/ai-checkin/) 使用 Python 实现，无需构建历史 TypeScript 桥接。测试命令见[本地开发与维护](../docs/maintenance-scripts.md)。
 
 ## 安全和边界
 
-容器以非 root 运行，Compose 默认将管理端口映射到宿主机回环地址。管理登录统一保护框架和挂载的插件。HTTP 直连限受信内网；公网 HTTPS 需使用[12 月 14 日代理增量](../docs/STATUS_HISTORY.md#当前任务)，不能假定发布包已包含该改造。
+容器以非 root 运行，Compose 默认将管理端口映射到宿主机回环地址。管理登录统一保护框架和挂载的插件。HTTP 直连限受信内网；由可信代理终止 HTTPS 时，设置 `TASKDOCK_TRUSTED_PROXY_SCHEME=https` 还需同时配置 `TASKDOCK_TRUSTED_PROXY` 和 `TASKDOCK_ALLOWED_HOSTS`。
 
 插件代码在同一容器中执行，具有同一用户的网络和数据访问权限。安装源限定为随项目交付的本地目录和维护者的私有仓库。SHA-256 校验确认下载内容与可信目录一致。停用远程源会禁用该来源的下载与更新，已缓存版本可显式选择「本机缓存」重新安装。
 
