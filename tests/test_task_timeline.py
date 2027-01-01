@@ -43,6 +43,37 @@ class Timeline(unittest.TestCase):
         self.assertEqual(len(result["items"]), 1)
         self.assertNotIn("secret-value", str(result))
 
+    def test_uncertain_normalization_and_validation(self):
+        context = SimpleNamespace(optional_all=lambda prefix: {
+            "schedule.timeline.ok.v1": lambda: [
+                dict(key="compat", title="兼容待核实", planned_at=100, state="failed", uncertain=True),
+                dict(key="direct", title="直接待核实", planned_at=200, state="uncertain"),
+                dict(key="failed", title="普通失败", planned_at=300, state="failed"),
+                dict(key="failed-false", title="显式非待核实", planned_at=400, state="failed", uncertain=False),
+                dict(key="overdue", title="逾期任务", planned_at=100, state="waiting"),
+            ],
+            "schedule.timeline.bad-str.v1": lambda: [
+                dict(key="bad", title="非法字符串", planned_at=100, state="failed", uncertain="yes"),
+            ],
+            "schedule.timeline.bad-int.v1": lambda: [
+                dict(key="bad", title="非法整数", planned_at=100, state="failed", uncertain=1),
+            ],
+        })
+        result = snapshot(context, now=1500)
+        by_title = {row["title"]: row for row in result["items"]}
+        self.assertEqual(len(result["errors"]), 2)
+        self.assertEqual(result["overdue"], 1)
+        for title in ("兼容待核实", "直接待核实"):
+            self.assertEqual(by_title[title]["state"], "uncertain")
+            self.assertEqual(by_title[title]["label"], "待核实")
+            self.assertIs(by_title[title]["uncertain"], True)
+        for title in ("普通失败", "显式非待核实"):
+            self.assertEqual(by_title[title]["state"], "failed")
+            self.assertEqual(by_title[title]["label"], "运行失败")
+            self.assertNotIn("uncertain", by_title[title])
+        self.assertEqual(by_title["逾期任务"]["state"], "overdue")
+        self.assertNotIn("uncertain", by_title["逾期任务"])
+
     def test_api_uses_normal_auth_and_empty_optional_capabilities(self):
         with tempfile.TemporaryDirectory() as directory:
             app = create_app(Path(directory)/"data", Path(directory)/"catalog",

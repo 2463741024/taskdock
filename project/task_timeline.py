@@ -3,7 +3,7 @@ import time
 
 STATES = {
     "waiting": "等待执行", "retry": "等待重试", "running": "执行中",
-    "completed": "已运行", "failed": "运行失败", "skipped": "已跳过",
+    "completed": "已运行", "failed": "运行失败", "uncertain": "待核实", "skipped": "已跳过",
     "disabled": "自动任务已关闭", "unknown": "排期尚未就绪", "overdue": "逾期未运行",
 }
 
@@ -35,12 +35,21 @@ def snapshot(context, now=None, *, capabilities=None):
                 grace = row.get("grace_minutes", 15)
                 if type(grace) not in (int, float) or not 0 <= grace <= 120:
                     raise ValueError()
+                uncertain = False
+                if "uncertain" in row:
+                    uncertain = row["uncertain"]
+                    if type(uncertain) is not bool:
+                        raise ValueError()
                 state = row["state"]
+                if state == "failed" and uncertain:
+                    state = "uncertain"
                 # A pending retry or an explicit skip is not a missed first run.
                 if state == "waiting" and due is not None and now > due + grace * 60:
                     state = "overdue"
                 item = dict(key=capability + ":" + key[:120], title=title[:160],
                             planned_at=due, state=state, label=STATES[state])
+                if state == "uncertain":
+                    item["uncertain"] = True
                 if "next_at" in row:
                     item["next_at"] = next_at
                 validated.append(item)

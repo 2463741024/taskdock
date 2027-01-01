@@ -16,7 +16,7 @@ MAX_BODY = 8192
 TOOL_NAME = "taskdock_status"
 TOOL = {
     "name": TOOL_NAME,
-    "description": "Read TaskDock health, plugin states, and aggregate schedules.",
+    "description": "Read TaskDock plugin and scheduler health, aggregate schedules, overdue counts, and paused source counts.",
     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
     "annotations": {"readOnlyHint": True, "openWorldHint": False},
 }
@@ -27,6 +27,44 @@ PROVIDERS = {
 }
 LAST_STATUS = {"调用完成": "completed", "调用异常": "failed"}
 FUTURE_STATES = {"waiting", "retry"}
+TIMELINE_PREFIX = "schedule.timeline."
+SCHEDULER_FIELDS = (
+    "scheduler_state", "last_outcome", "consecutive_errors", "last_tick_at",
+    "last_completed_at", "last_success_at", "running_since", "last_error_at",
+    "last_error_type", "last_duration_ms",
+)
+
+
+def _schedule_summaries(context, current):
+    # Empty providers have no rows in the snapshot. Discover names without calling them again.
+    sources = set(context.optional_all(TIMELINE_PREFIX))
+    sources.update(row["key"].partition(":")[0] for row in current["items"])
+    sources.update(row["provider"] for row in current["errors"])
+    labels = PROVIDERS.copy()
+    used = set(labels.values())
+    for source in sorted(sources - PROVIDERS.keys()):
+        name = re.sub(r"\.v[0-9]+$", "", source.removeprefix(TIMELINE_PREFIX))
+        base = re.sub(r"[^A-Za-z0-9_-]+", "-", name).strip("-_") or "provider"
+        label = base
+        suffix = 2
+        while label in used:
+            label = f"{base}-{suffix}"
+            suffix += 1
+        labels[source] = label
+        used.add(label)
+
+    schedules = {label: {"next_at": None, "states": {}, "available": False}
+                 for label in labels.values()}
+    for row in current["items"]:
+        summary = schedules[labels[row["key"].partition(":")[0]]]
+        summary["available"] = True
+        state = row["state"]
+        summary["states"][state] = summary["states"].get(state, 0) + 1
+        at = row.get("next_at", row["planned_at"] if state in FUTURE_STATES else None)
+        if at is not None and at >= current["at"]:
+            if summary["next_at"] is None or at < summary["next_at"]:
+                summary["next_at"] = at
+    return schedules
 
 
 def read_status(hub):
@@ -43,28 +81,31 @@ def read_status(hub):
             if last and last["status"] in LAST_STATUS:
                 item["last_run"] = {"at": last["at"], "status": LAST_STATUS[last["status"]]}
             plugins.append(item)
-        degraded = bool(hub.errors or hub.catalog_errors)
-    current = snapshot(Context(hub.root, Path(__file__).parent, hub, ()),
-                       capabilities=PROVIDERS)
-    unavailable = {row["provider"] for row in current["errors"]}
-    schedules = {
-        label: {"next_at": None, "states": {}, "available": source not in unavailable}
-        for source, label in PROVIDERS.items()
+        hub_degraded = bool(hub.errors or hub.catalog_errors)
+
+    # scheduler_health takes its own lock and must run outside hub.lock.
+    records = hub.scheduler_health()
+    schedulers = {
+        name: {field: records[name][field] for field in SCHEDULER_FIELDS}
+        for name in sorted(records)[:100]
     }
-    for row in current["items"]:
-        label = PROVIDERS[row["key"].split(":", 1)[0]]
-        summary = schedules[label]
-        state = row["state"]
-        summary["states"][state] = summary["states"].get(state, 0) + 1
-        at = row.get("next_at", row["planned_at"] if state in FUTURE_STATES else None)
-        if at is not None and at >= current["at"]:
-            if summary["next_at"] is None or at < summary["next_at"]:
-                summary["next_at"] = at
-    for summary in schedules.values():
-        summary["available"] &= bool(summary["states"])
-    return {"version": FRAMEWORK_VERSION, "health": {"ok": True, "degraded": degraded},
+    degraded_schedulers = sum(row["scheduler_state"] == "degraded" for row in records.values())
+    manager = hub.manager
+    sources = manager.source_status()["sources"] if manager is not None else ()
+    paused_sources = sum(row["enabled"] and row["degraded"] for row in sources)
+    context = Context(hub.root, Path(__file__).parent, hub, ())
+    current = snapshot(context)
+    health = {
+        "ok": True,
+        "degraded": bool(hub_degraded or degraded_schedulers or current["overdue"] or paused_sources),
+        "degraded_schedulers": degraded_schedulers,
+        "max_consecutive_errors": max((row["consecutive_errors"] for row in records.values()), default=0),
+        "overdue_tasks": current["overdue"],
+        "paused_sources": paused_sources,
+    }
+    return {"version": FRAMEWORK_VERSION, "health": health,
             "plugins": plugins, "plugins_truncated": len(installed) > len(plugins),
-            "schedules": schedules}
+            "schedulers": schedulers, "schedules": _schedule_summaries(context, current)}
 
 
 def create_mcp_app(hub, token):

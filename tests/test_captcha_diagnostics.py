@@ -2,6 +2,7 @@ import asyncio
 import importlib.util
 import json
 import logging
+import os
 import sys
 import tempfile
 import threading
@@ -113,30 +114,378 @@ class Diagnostics(unittest.TestCase):
             self.solver.reconfigure(self.store.settings())
 
     def test_config_commits_only_after_ready_and_fails_closed(self):
-        engine = Mock(model_dir=self.store.directory)
+        running = [False]
+        starts = []
+        stops = []
+
+        class FakeEngine:
+            endpoint = "http://engine.invalid"
+
+            def __init__(self, model_dir):
+                self.model_dir = model_dir
+                self.timeout_seconds = 90
+                self.min_pass_time = 4
+                self.stop_error = None
+
+            def auth_headers(self):
+                return {}
+
+            def running(self):
+                return running[0]
+
+            def start(self, timeout_seconds, min_pass_time, timeout=20):
+                starts.append((timeout_seconds, min_pass_time, timeout))
+                self.timeout_seconds = timeout_seconds
+                self.min_pass_time = min_pass_time
+                running[0] = True
+
+            def stop(self):
+                stops.append(True)
+                if self.stop_error is not None:
+                    raise self.stop_error
+                running[0] = False
+
+        engine = FakeEngine(self.store.directory)
         with patch.object(api, "EngineProcess", return_value=engine):
-            solver, app = api.create_service(self.store.directory)
+            solver, app = api.create_service(self.store.directory, idle_seconds=0)
+        self.assertEqual(starts, [])
+        self.assertFalse(solver.status()["engine"]["running"])
+
         client = app.test_client()
         old = solver.store.settings()
-        new = dict(old, timeout_seconds=60)
+        new = dict(old, timeout_seconds=60, min_pass_time=6)
+
+        # In-flight wait timeout leaves state intact without stopping or committing.
         with patch.object(solver.condition, "wait_for", return_value=False):
             self.assertEqual(client.post("/api/config", json=new).status_code, 503)
         self.assertTrue(solver.accepting)
-        engine.stop.assert_not_called()
+        self.assertEqual(stops, [])
         self.assertEqual(solver.store.settings(), old)
-        engine.start.side_effect = api.ModuleError("failed")
-        self.assertEqual(client.post("/api/config", json=new).status_code, 503)
-        self.assertFalse(solver.accepting)
-        self.assertFalse(solver.status()["engine"]["running"])
-        self.assertEqual(solver.store.settings(), old)
-        engine.start.side_effect = lambda *_: self.assertEqual(solver.store.settings(), old)
-        with patch.object(solver.store, "_write", side_effect=OSError):
-            self.assertEqual(client.post("/api/config", json=new).status_code, 503)
-        self.assertFalse(solver.accepting)
-        self.assertEqual(solver.store.settings(), old)
+
+        # Idle reconfigure updates config and engine params without starting or stopping.
         self.assertEqual(client.post("/api/config", json=new).status_code, 200)
         self.assertEqual(solver.store.settings(), new)
+        self.assertEqual(engine.timeout_seconds, 60)
+        self.assertEqual(engine.min_pass_time, 6)
+        self.assertEqual(starts, [])
+        self.assertEqual(stops, [])
         self.assertTrue(solver.accepting)
+
+        # Trigger on-demand start, then verify running reconfigure stops engine and fails closed on errors.
+        self.response = httpx.Response(200, json={"ok": True, "loaded_models": []})
+        self.assertTrue(solver.health()["ok"])
+        self.assertEqual(len(starts), 1)
+        self.assertEqual(starts[0][:2], (60, 6))
+        self.assertTrue(solver.status()["engine"]["running"])
+
+        newer = dict(new, timeout_seconds=45, min_pass_time=5)
+        engine.stop_error = api.ModuleError("stop failed")
+        self.assertEqual(client.post("/api/config", json=newer).status_code, 503)
+        self.assertFalse(solver.accepting)
+        self.assertFalse(solver.status()["engine"]["running"])
+        self.assertTrue(solver.unconfirmed_work)
+        self.assertEqual(solver.store.settings(), new)
+
+        # Once stop recovers, a store write error still fails closed without committing dirty config.
+        engine.stop_error = None
+        with patch.object(solver.store, "_write", side_effect=OSError):
+            self.assertEqual(client.post("/api/config", json=newer).status_code, 503)
+        self.assertFalse(solver.accepting)
+        self.assertFalse(running[0])
+        self.assertEqual(solver.store.settings(), new)
+
+        # Subsequent reconfigure commits cleanly without force-starting the engine.
+        self.assertEqual(client.post("/api/config", json=newer).status_code, 200)
+        self.assertEqual(solver.store.settings(), newer)
+        self.assertEqual(engine.timeout_seconds, 45)
+        self.assertEqual(engine.min_pass_time, 5)
+        self.assertTrue(solver.accepting)
+        self.assertEqual(len(starts), 1)
+
+        # Next solve starts the engine on demand with the newly saved config.
+        self.response = httpx.Response(200, json={"ok": True, "proof": {"challenge": "sample", "validate": "val"}})
+        proof = solver.solve(CHALLENGE)
+        self.assertEqual(proof["validate"], "val")
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(starts[1][:2], (45, 5))
+
+    def test_on_demand_startup_budget_failure_and_concurrency(self):
+        starts = []
+        started_event = threading.Event()
+        release_start = threading.Event()
+        running = [False]
+
+        class ControlledEngine:
+            endpoint = "http://engine.invalid"
+
+            def __init__(self, model_dir):
+                self.model_dir = model_dir
+                self.start_error = None
+                self.block_start = False
+
+            def auth_headers(self):
+                return {}
+
+            def running(self):
+                return running[0]
+
+            def start(self, timeout_seconds, min_pass_time, timeout=20):
+                starts.append((timeout_seconds, min_pass_time, timeout))
+                if self.block_start:
+                    started_event.set()
+                    release_start.wait(timeout=2)
+                if self.start_error is not None:
+                    raise self.start_error
+                running[0] = True
+
+            def stop(self):
+                running[0] = False
+
+        engine = ControlledEngine(self.store.directory)
+        with patch.object(api, "EngineProcess", return_value=engine):
+            solver, _app = api.create_service(self.store.directory, idle_seconds=0)
+        self.assertEqual(starts, [])
+        self.assertFalse(solver.status()["engine"]["running"])
+
+        # Startup failure converts ModuleError to SolveError("unavailable") and feeds circuit breaker.
+        engine.start_error = api.ModuleError("runtime missing")
+        with self.assertRaises(api.SolveError) as err:
+            solver.solve(CHALLENGE)
+        self.assertEqual(err.exception.code, "unavailable")
+        self.assertEqual(solver.consecutive_failures, 1)
+        self.assertFalse(solver.unconfirmed_work)
+        self.assertEqual(solver.active, 0)
+
+        # Startup timeout respects remaining D26 deadline budget.
+        engine.start_error = None
+        self.response = httpx.Response(200, json={"ok": True, "proof": {"challenge": "sample", "validate": "ok"}})
+        short_settings = dict(self.store.settings(), timeout_seconds=1.5)
+        with patch.object(solver.store, "settings", return_value=short_settings):
+            solver.solve(CHALLENGE)
+        self.assertLessEqual(starts[-1][2], 1.5)
+        self.assertGreater(starts[-1][2], 0)
+
+        # Concurrent solves serialize startup and invoke engine.start() only once.
+        running[0] = False
+        starts.clear()
+        engine.block_start = True
+        results = []
+        errors = []
+
+        def worker():
+            try:
+                results.append(solver.solve(CHALLENGE))
+            except Exception as exc:
+                errors.append(exc)
+
+        t1 = threading.Thread(target=worker)
+        t2 = threading.Thread(target=worker)
+        t1.start()
+        self.assertTrue(started_event.wait(timeout=2))
+        t2.start()
+        time.sleep(0.03)
+        release_start.set()
+        t1.join(timeout=2)
+        t2.join(timeout=2)
+        self.assertEqual(errors, [])
+        self.assertEqual(len(results), 2)
+        self.assertEqual(len(starts), 1)
+        solver.stop()
+
+    def test_idle_auto_sleep_defers_on_activity_and_cleans_up_on_quiesce_or_stop(self):
+        stopped = threading.Event()
+        starts = []
+        stops = []
+        running = [False]
+
+        class IdleEngine:
+            endpoint = "http://engine.invalid"
+
+            def __init__(self, model_dir):
+                self.model_dir = model_dir
+
+            def auth_headers(self):
+                return {}
+
+            def running(self):
+                return running[0]
+
+            def start(self, timeout_seconds, min_pass_time, timeout=20):
+                starts.append((timeout_seconds, min_pass_time, timeout))
+                running[0] = True
+
+            def stop(self):
+                stops.append(time.monotonic())
+                running[0] = False
+                stopped.set()
+
+        engine = IdleEngine(self.store.directory)
+        solver = api.Solver(self.store, engine, idle_seconds=0.12)
+        self.response = httpx.Response(200, json={"ok": True, "proof": {"challenge": "sample", "validate": "v1"}})
+
+        # First solve starts engine; idle timer stops it after inactivity.
+        solver.solve(CHALLENGE)
+        self.assertEqual(len(starts), 1)
+        self.assertTrue(running[0])
+        self.assertTrue(stopped.wait(timeout=2.0))
+        self.assertFalse(running[0])
+        self.assertEqual(len(stops), 1)
+
+        # New request after idle sleep restarts engine on demand; in-flight request prevents premature kill.
+        stopped.clear()
+        in_flight = threading.Event()
+        release_flight = threading.Event()
+
+        async def slow_respond(request):
+            in_flight.set()
+            await asyncio.to_thread(release_flight.wait, 2.0)
+            return httpx.Response(200, json={"ok": True, "proof": {"challenge": "sample", "validate": "v2"}})
+
+        original_respond = self.respond
+        self.respond = slow_respond
+        holder = []
+        worker = threading.Thread(target=lambda: holder.append(solver.solve(CHALLENGE)))
+        worker.start()
+        self.assertTrue(in_flight.wait(timeout=2.0))
+        time.sleep(0.18)
+        self.assertTrue(running[0])
+        self.assertEqual(len(stops), 1)
+        release_flight.set()
+        worker.join(timeout=2.0)
+        self.assertEqual(holder[0]["validate"], "v2")
+        self.assertEqual(len(starts), 2)
+
+        # A follow-up request before idle expiry cancels/postpones the pending sleep timer.
+        self.respond = original_respond
+        self.response = httpx.Response(200, json={"ok": True, "loaded_models": []})
+        time.sleep(0.04)
+        self.assertTrue(running[0])
+        self.assertTrue(solver.health()["ok"])
+        self.assertEqual(len(starts), 2)
+        self.assertEqual(len(stops), 1)
+        self.assertTrue(stopped.wait(timeout=2.0))
+        self.assertEqual(len(stops), 2)
+
+        # quiesce() cancels any pending idle timer so it cannot fire later.
+        stopped.clear()
+        self.response = httpx.Response(200, json={"ok": True, "proof": {"challenge": "sample", "validate": "v3"}})
+        solver_q = api.Solver(self.store, IdleEngine(self.store.directory), idle_seconds=0.10)
+        solver_q.solve(CHALLENGE)
+        self.assertIsNotNone(solver_q._idle_timer)
+        solver_q.quiesce()
+        self.assertIsNone(solver_q._idle_timer)
+        time.sleep(0.16)
+        self.assertFalse(stopped.is_set())
+
+        # stop() cancels any pending idle timer and stops the engine immediately.
+        stopped.clear()
+        solver_s = api.Solver(self.store, IdleEngine(self.store.directory), idle_seconds=5.0)
+        solver_s.solve(CHALLENGE)
+        self.assertIsNotNone(solver_s._idle_timer)
+        solver_s.stop()
+        self.assertIsNone(solver_s._idle_timer)
+        self.assertTrue(stopped.is_set())
+
+        # TASKDOCK_CAPTCHA_IDLE_SECONDS <= 0 disables idle auto-sleep.
+        stopped.clear()
+        with patch.dict(os.environ, {"TASKDOCK_CAPTCHA_IDLE_SECONDS": "0"}):
+            solver_no_idle = api.Solver(self.store, IdleEngine(self.store.directory))
+        self.assertEqual(solver_no_idle.idle_seconds, 0.0)
+        solver_no_idle.solve(CHALLENGE)
+        self.assertIsNone(solver_no_idle._idle_timer)
+        solver_no_idle.stop()
+
+    def test_engine_process_disables_prewarm_and_keepalive_and_supports_timeout(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        engine_dir = root / "engine"
+        model_dir = root / "models"
+        engine_dir.mkdir()
+        model_dir.mkdir()
+        (engine_dir / "main.py").write_text("", encoding="utf-8")
+        engine = api.EngineProcess(engine_dir, model_dir, 90, 4, runtime=sys.executable)
+
+        fake_proc = Mock()
+        fake_proc.poll.return_value = None
+        seen = {}
+
+        def fake_popen(cmd, cwd=None, env=None, start_new_session=None):
+            seen["env"] = env
+            return fake_proc
+
+        def fake_wait_ready(timeout):
+            seen["timeout"] = timeout
+            return True
+
+        with patch.dict(os.environ, {"PREWARM": "1", "KEEPALIVE_INTERVAL": "60"}), \
+                patch.object(api.subprocess, "Popen", side_effect=fake_popen), \
+                patch.object(engine, "_wait_ready", side_effect=fake_wait_ready):
+            engine.start(75, 5, timeout=7.5)
+
+        self.assertEqual(seen["env"]["PREWARM"], "0")
+        self.assertEqual(seen["env"]["KEEPALIVE_INTERVAL"], "0")
+        self.assertEqual(seen["env"]["MIN_PASS_TIME"], "5")
+        self.assertEqual(seen["timeout"], 7.5)
+        self.assertEqual(engine.timeout_seconds, 75)
+        self.assertEqual(engine.min_pass_time, 5)
+        engine.process = None
+
+        # Readiness timeout cleans up subprocess without self-deadlock and raises ModuleError.
+        failed_proc = Mock()
+        failed_proc.poll.return_value = None
+        failed_proc.pid = 999999
+        with patch.object(api.subprocess, "Popen", return_value=failed_proc), \
+                patch.object(engine, "_wait_ready", return_value=False), \
+                patch.object(api.os, "killpg", side_effect=OSError, create=True):
+            with self.assertRaises(api.ModuleError):
+                engine.start(75, 5, timeout=0.05)
+        failed_proc.terminate.assert_called_once_with()
+        failed_proc.wait.assert_called_once_with(timeout=5)
+        self.assertIsNone(engine.process)
+        self.assertIsNone(engine.port)
+        self.assertIsNone(engine.token)
+        self.assertFalse(engine.running())
+
+    def test_engine_default_config_and_lifespan_skip_prewarm_and_keepalive(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        with patch.dict(os.environ, {"TMP_ROOT": str(root), "MODEL_DIR": str(root)}, clear=False):
+            os.environ.pop("PREWARM", None)
+            os.environ.pop("KEEPALIVE_INTERVAL", None)
+            cfg = load("engine/config.py")
+        self.assertFalse(cfg.PREWARM)
+        self.assertEqual(cfg.KEEPALIVE_INTERVAL, 0.0)
+
+        predict = Mock(ModelNotAvailable=type("Unavailable", (Exception,), {}))
+        for name in ("httpx", "httpcore"):
+            logger = logging.getLogger(name)
+            self.addCleanup(logger.setLevel, logger.level)
+        with patch.dict(sys.modules, config=cfg, crop_image=Mock(), predict=predict):
+            sys.modules["crack"] = load("engine/crack.py")
+            engine = load("engine/main.py")
+
+        session = AsyncMock()
+        session.__aenter__.return_value = session
+        prewarm_mock = AsyncMock()
+        keepalive_mock = AsyncMock()
+
+        async def run_lifespan():
+            async with engine.lifespan(engine.app):
+                await asyncio.sleep(0)
+
+        with patch.object(engine, "create_session", return_value=session), \
+                patch.object(engine, "prewarm", prewarm_mock), \
+                patch.object(engine, "keepalive_loop", keepalive_mock):
+            asyncio.run(run_lifespan())
+        prewarm_mock.assert_not_awaited()
+        keepalive_mock.assert_not_awaited()
+
+        cfg.PREWARM = True
+        cfg.KEEPALIVE_INTERVAL = 30.0
+        with patch.object(engine, "create_session", return_value=session), \
+                patch.object(engine, "prewarm", prewarm_mock), \
+                patch.object(engine, "keepalive_loop", keepalive_mock):
+            asyncio.run(run_lifespan())
+        prewarm_mock.assert_awaited_once_with(session)
+        keepalive_mock.assert_awaited_once_with(session, 30.0)
 
     def test_each_request_uses_remaining_budget_without_replay(self):
         config = SimpleNamespace(HTTP_TIMEOUT=110, CONNECT_TIMEOUT=10)
@@ -196,7 +545,8 @@ class Diagnostics(unittest.TestCase):
 
     def test_engine_lifespan_and_single_submission_on_timeout(self):
         root = self.store.directory
-        config = Mock(TMP_ROOT=root, MAX_CONCURRENCY=1, LOG_LEVEL="INFO", PREWARM=False)
+        config = Mock(TMP_ROOT=root, MAX_CONCURRENCY=1, LOG_LEVEL="INFO",
+                      PREWARM=False, KEEPALIVE_INTERVAL=0)
         predict = Mock(ModelNotAvailable=type("Unavailable", (Exception,), {}))
         for name in ("httpx", "httpcore"):
             logger = logging.getLogger(name)

@@ -61,14 +61,19 @@ def account_tick(service, row, day, config):
     adapter, meta = service.meta(row["provider"], row["variant"])
     if adapter is None or meta is None:
         return
-    with service.storage.connection(readonly=True) as db:
-        quota = db.execute("SELECT at FROM snapshots WHERE account_id=? ORDER BY at DESC LIMIT 1", (ident,)).fetchone()
-    last = epoch(quota[0]) if quota else None
-    if last is None or service.now() - last >= config["refreshMinutes"] * 60:
-        try:
-            service.quota(ident, "scheduler")
-        except PlatformError:
-            pass
+    backoff = service.quota_backoff.get(ident)
+    if backoff is None or service.now() >= backoff["until"]:
+        with service.storage.connection(readonly=True) as db:
+            quota = db.execute("SELECT at FROM snapshots WHERE account_id=? ORDER BY at DESC LIMIT 1", (ident,)).fetchone()
+        last = epoch(quota[0]) if quota else None
+        if last is None or service.now() - last >= config["refreshMinutes"] * 60:
+            try:
+                service.quota(ident, "scheduler")
+            except PlatformError:
+                failures = (backoff["failures"] if backoff is not None else 0) + 1
+                cap = min(3600, max(config["refreshMinutes"] * 60, 300))
+                delay = min(cap, 60 * (2 ** min(failures - 1, 6)))
+                service.quota_backoff[ident] = {"failures": failures, "until": service.now() + delay}
     now = int(service.now() * 1000)
     if day_at(now / 1000) != day or not row["auto_enabled"] or not meta["canClaim"]:
         return

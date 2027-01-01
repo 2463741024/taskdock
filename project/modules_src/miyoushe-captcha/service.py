@@ -1,5 +1,6 @@
 import asyncio
 import json
+import math
 import os
 import re
 import secrets
@@ -19,6 +20,8 @@ from module_runtime import FRAMEWORK_VERSION, ModuleError
 CAPABILITY = "miyoushe.sign-verification.v1"
 PROOF_PATTERN = re.compile(r"[\x21-\x7e]{1,4096}")
 USER_AGENT = "TaskDock-Captcha/1.0"
+DEFAULT_IDLE_SECONDS = 300.0
+DEFAULT_START_TIMEOUT = 20.0
 RUNTIME = os.environ.get(
     "TASKDOCK_CAPTCHA_RUNTIME",
     "/opt/taskdock-captcha/runtime/bin/python",
@@ -81,6 +84,17 @@ def free_loopback_port():
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         sock.bind(("127.0.0.1", 0))
         return sock.getsockname()[1]
+
+
+def _resolve_idle_seconds(idle_seconds=None):
+    raw = os.environ.get("TASKDOCK_CAPTCHA_IDLE_SECONDS") if idle_seconds is None else idle_seconds
+    if raw is None or isinstance(raw, bool) or (isinstance(raw, str) and not raw.strip()):
+        return DEFAULT_IDLE_SECONDS
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return DEFAULT_IDLE_SECONDS
+    return value if math.isfinite(value) else DEFAULT_IDLE_SECONDS
 
 
 class Store:
@@ -227,7 +241,7 @@ class EngineProcess:
         self.process = None
         self.port = None
         self.token = None
-        self.lock = threading.RLock()
+        self.lock = threading.Lock()
 
     @property
     def endpoint(self):
@@ -235,10 +249,12 @@ class EngineProcess:
             raise SolveError("engine_stopped", "验证码识别器尚未启动")
         return f"http://127.0.0.1:{self.port}"
 
-    def start(self, timeout_seconds, min_pass_time):
+    def start(self, timeout_seconds, min_pass_time, timeout=DEFAULT_START_TIMEOUT):
         with self.lock:
             if self.process is not None and self.process.poll() is None:
                 return
+            self.timeout_seconds = timeout_seconds
+            self.min_pass_time = min_pass_time
             runtime = Path(self.runtime or RUNTIME)
             entry = self.engine_dir / "main.py"
             if not runtime.is_file():
@@ -247,13 +263,16 @@ class EngineProcess:
                 raise ModuleError("验证码识别器源码缺失")
             if not self.model_dir.is_dir():
                 raise ModuleError("验证码模型目录缺失")
-            self.port = free_loopback_port()
-            self.token = secrets.token_urlsafe(32)
+            wait_timeout = DEFAULT_START_TIMEOUT if timeout is None else max(0.0, float(timeout))
+            if wait_timeout <= 0:
+                raise ModuleError("验证码识别器启动超时，请稍后重试")
+            port = free_loopback_port()
+            token = secrets.token_urlsafe(32)
             environment = {
                 **os.environ,
                 "HOST": "127.0.0.1",
-                "PORT": str(self.port),
-                "CAPTCHA_ENGINE_TOKEN": self.token,
+                "PORT": str(port),
+                "CAPTCHA_ENGINE_TOKEN": token,
                 "MODEL_DIR": str(self.model_dir),
                 "MIN_PASS_TIME": str(min_pass_time),
                 "HTTP_TIMEOUT": str(max(8, timeout_seconds - 10)),
@@ -263,7 +282,8 @@ class EngineProcess:
                 "PRELOAD_PDL": "0",
                 "PRELOAD_DFINE": "0",
                 "PRELOAD_MULTI": "0",
-                "PREWARM": "1",
+                "PREWARM": "0",
+                "KEEPALIVE_INTERVAL": "0",
             }
             self.process = subprocess.Popen(
                 [str(runtime), str(entry)],
@@ -271,8 +291,10 @@ class EngineProcess:
                 env=environment,
                 start_new_session=True,
             )
-            if not self._wait_ready(20):
-                self.stop()
+            self.port = port
+            self.token = token
+            if not self._wait_ready(wait_timeout):
+                self._stop_locked()
                 raise ModuleError("验证码识别器启动失败，请查看 TaskDock 容器日志")
 
     def auth_headers(self):
@@ -288,41 +310,52 @@ class EngineProcess:
         while time.monotonic() < deadline:
             if self.process is None or self.process.poll() is not None:
                 return False
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
             try:
                 response = httpx.get(
                     self.endpoint + "/healthz",
                     headers=self.auth_headers(),
-                    timeout=1.0,
+                    timeout=min(1.0, remaining),
                     trust_env=False,
                 )
                 if response.status_code == 200 and response.json().get("ok") is True:
                     return True
             except (SolveError, httpx.RequestError, ValueError):
                 pass
-            time.sleep(.25)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return False
+            time.sleep(min(.25, remaining))
         return False
+
+    def _stop_locked(self):
+        process = self.process
+        if process is None or process.poll() is not None:
+            self.process = None
+            self.port = None
+            self.token = None
+            return
+        try:
+            os.killpg(process.pid, signal.SIGTERM)
+        except (AttributeError, OSError):
+            process.terminate()
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except (AttributeError, OSError):
+                process.kill()
+            process.wait(timeout=5)
+        self.process = None
+        self.port = None
+        self.token = None
 
     def stop(self):
         with self.lock:
-            process = self.process
-            if process is None or process.poll() is not None:
-                self.process = None
-                self.token = None
-                return
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except (AttributeError, OSError):
-                process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                try:
-                    os.killpg(process.pid, signal.SIGKILL)
-                except (AttributeError, OSError):
-                    process.kill()
-                process.wait(timeout=5)
-            self.process = None
-            self.token = None
+            self._stop_locked()
 
     def running(self):
         with self.lock:
@@ -330,12 +363,14 @@ class EngineProcess:
 
 
 class Solver:
-    def __init__(self, store, engine):
+    def __init__(self, store, engine, *, idle_seconds=None):
         self.store = store
         self.engine = engine
+        self.idle_seconds = _resolve_idle_seconds(idle_seconds)
         self.lock = threading.Lock()
         self.condition = threading.Condition(self.lock)
         self.lifecycle = threading.Lock()
+        self.engine_lock = threading.Lock()
         self.stopping = False
         self.unconfirmed_work = False
         self.accepting = True
@@ -343,6 +378,88 @@ class Solver:
         self.checking_health = False
         self.consecutive_failures = 0
         self.circuit_until = 0.0
+        self._idle_timer = None
+        self._idle_deadline = 0.0
+        self._idle_generation = 0
+
+    def _engine_running(self):
+        running = getattr(self.engine, "running", None)
+        if callable(running):
+            return bool(running())
+        return not callable(getattr(self.engine, "start", None))
+
+    def _can_idle_stop(self):
+        return (
+            self.idle_seconds > 0
+            and callable(getattr(self.engine, "start", None))
+            and callable(getattr(self.engine, "stop", None))
+            and self._engine_running()
+        )
+
+    def _cancel_idle_timer_locked(self):
+        timer = self._idle_timer
+        self._idle_timer = None
+        self._idle_deadline = 0.0
+        self._idle_generation += 1
+        if timer is not None:
+            timer.cancel()
+
+    def _schedule_idle_timer_locked(self):
+        self._cancel_idle_timer_locked()
+        if self.stopping or not self.accepting or self.active != 0:
+            return
+        if not self._can_idle_stop():
+            return
+        generation = self._idle_generation
+        self._idle_deadline = time.monotonic() + self.idle_seconds
+        timer = threading.Timer(self.idle_seconds, self._idle_shutdown, args=(generation,))
+        timer.daemon = True
+        self._idle_timer = timer
+        timer.start()
+
+    def _idle_shutdown(self, generation):
+        with self.engine_lock:
+            with self.condition:
+                if self.stopping or self.active != 0 or generation != self._idle_generation:
+                    return
+                remaining = self._idle_deadline - time.monotonic()
+                if remaining > 0:
+                    timer = threading.Timer(remaining, self._idle_shutdown, args=(generation,))
+                    timer.daemon = True
+                    self._idle_timer = timer
+                    timer.start()
+                    return
+                self._idle_timer = None
+                self._idle_deadline = 0.0
+                self._idle_generation += 1
+            try:
+                self._stop_engine_locked()
+            except Exception:
+                pass
+
+    def _ensure_engine_started(self, settings, deadline=None):
+        with self.engine_lock:
+            with self.condition:
+                if self.stopping:
+                    raise SolveError("stopping", "验证码插件正在停止")
+            if self._engine_running():
+                return
+            start = getattr(self.engine, "start", None)
+            if not callable(start):
+                raise SolveError("engine_stopped", "验证码识别器尚未启动")
+            timeout = None
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise asyncio.TimeoutError
+                timeout = min(DEFAULT_START_TIMEOUT, remaining)
+            try:
+                if timeout is None:
+                    start(settings["timeout_seconds"], settings["min_pass_time"])
+                else:
+                    start(settings["timeout_seconds"], settings["min_pass_time"], timeout=timeout)
+            except ModuleError as exc:
+                raise SolveError("unavailable", clean_text(exc)) from exc
 
     def _circuit(self):
         return {
@@ -392,9 +509,13 @@ class Solver:
             if time.monotonic() < self.circuit_until:
                 raise SolveError("circuit_open", "验证码服务连续失败，当前处于熔断状态")
             self.active += 1
+            self._cancel_idle_timer_locked()
 
         awaiting_engine = False
         try:
+            if time.monotonic() >= deadline:
+                raise asyncio.TimeoutError
+            self._ensure_engine_started(settings, deadline=deadline)
             if time.monotonic() >= deadline:
                 raise asyncio.TimeoutError
             awaiting_engine = True
@@ -435,17 +556,22 @@ class Solver:
                 self.unconfirmed_work |= awaiting_engine
                 self.active -= 1
                 self.condition.notify_all()
+                if self.active == 0 and not self.stopping and self.accepting:
+                    self._schedule_idle_timer_locked()
 
     def health(self):
         checked_at = iso_now()
         with self.condition:
             if not self.accepting or self.checking_health:
                 return dict(ok=False, checked_at=checked_at, reason="正在停止或检查中", loaded_models=[])
+            settings = self.store.settings()
             self.checking_health = True
             self.active += 1
+            self._cancel_idle_timer_locked()
         try:
             result = dict(ok=False, checked_at=checked_at, reason="验证码识别器未运行", loaded_models=[])
             try:
+                self._ensure_engine_started(settings)
                 deadline = time.monotonic() + 5
                 response = asyncio.run(self._request(None, deadline))
                 payload = response.json()
@@ -457,7 +583,10 @@ class Solver:
                             name for name in models if isinstance(name, str) and name in known])
                 else:
                     result["reason"] = f"验证码识别器健康检查失败（HTTP {response.status_code}）"
-            except (SolveError, httpx.RequestError, ValueError, asyncio.TimeoutError, RecursionError):
+            except SolveError as exc:
+                if exc.code != "engine_stopped":
+                    result["reason"] = clean_text(exc)
+            except (httpx.RequestError, ValueError, asyncio.TimeoutError, RecursionError):
                 pass
             self.store.record_health(result)
             return result
@@ -466,20 +595,30 @@ class Solver:
                 self.checking_health = False
                 self.active -= 1
                 self.condition.notify_all()
+                if self.active == 0 and not self.stopping and self.accepting:
+                    self._schedule_idle_timer_locked()
+
+    def _stop_engine_locked(self):
+        with self.condition:
+            self.unconfirmed_work = True
+        self.engine.stop()
+        with self.condition:
+            self.unconfirmed_work = False
 
     def _stop_engine(self):
-        self.unconfirmed_work = True
-        self.engine.stop()
-        self.unconfirmed_work = False
+        with self.engine_lock:
+            self._stop_engine_locked()
 
     def quiesce(self):
         with self.lifecycle:
             with self.condition:
                 self.stopping = True
                 self.accepting = False
+                self._cancel_idle_timer_locked()
                 if not self.condition.wait_for(lambda: self.active == 0, timeout=60):
                     raise ModuleError("验证码识别请求仍在运行")
-            if self.unconfirmed_work:
+                need_stop = self.unconfirmed_work
+            if need_stop:
                 self._stop_engine()
 
     def stop(self):
@@ -487,6 +626,7 @@ class Solver:
             with self.condition:
                 self.stopping = True
                 self.accepting = False
+                self._cancel_idle_timer_locked()
             self._stop_engine()
 
     def reconfigure(self, payload):
@@ -497,15 +637,22 @@ class Solver:
                     raise ModuleError("验证码插件正在停止")
                 previous = self.accepting
                 self.accepting = False
+                self._cancel_idle_timer_locked()
                 if not self.condition.wait_for(lambda: self.active == 0, timeout=60):
                     self.accepting = previous
+                    if self.active == 0 and previous and not self.stopping:
+                        self._schedule_idle_timer_locked()
                     raise ModuleError("验证码识别请求仍在运行，请稍后再保存")
-            self._stop_engine()
             try:
-                self.engine.start(values["timeout_seconds"], values["min_pass_time"])
-                self.store.save(values)
+                with self.engine_lock:
+                    with self.condition:
+                        need_stop = self.unconfirmed_work or self._engine_running()
+                    if need_stop:
+                        self._stop_engine_locked()
+                    self.store.save(values)
+                    self.engine.timeout_seconds = values["timeout_seconds"]
+                    self.engine.min_pass_time = values["min_pass_time"]
             except Exception as exc:
-                self._stop_engine()
                 raise ModuleError("验证码设置未应用，识别器不可用，请重新保存或重启插件") from exc
             with self.condition:
                 self.accepting = True
@@ -524,7 +671,7 @@ class Solver:
             "settings": settings,
             "state": self.store.state(),
             "engine": {
-                "running": self.accepting and self.engine.running(),
+                "running": self.accepting and self._engine_running(),
                 "models": sorted(path.name for path in self.engine.model_dir.glob("*.onnx")),
             },
             "circuit": {
@@ -560,14 +707,13 @@ def parse_proof(payload, original_challenge):
     return proof
 
 
-def create_service(directory, *, runtime=None, model_dir=None):
+def create_service(directory, *, runtime=None, model_dir=None, idle_seconds=None):
     store = Store(directory)
     settings = store.settings()
     engine_dir = Path(__file__).resolve().parent / "engine"
     engine = EngineProcess(engine_dir, model_dir or MODEL_DIR, settings["timeout_seconds"],
                            settings["min_pass_time"], runtime=runtime)
-    engine.start(settings["timeout_seconds"], settings["min_pass_time"])
-    solver = Solver(store, engine)
+    solver = Solver(store, engine, idle_seconds=idle_seconds)
     app = Flask(
         __name__,
         template_folder=str(Path(__file__).resolve().parent / "templates"),

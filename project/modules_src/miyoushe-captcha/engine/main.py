@@ -70,8 +70,8 @@ async def lifespan(_app):
         _app.state.upstream = session
         if config.PREWARM:
             tasks.start_soon(prewarm, session)
-            if config.KEEPALIVE_INTERVAL > 0:
-                tasks.start_soon(keepalive_loop, session, config.KEEPALIVE_INTERVAL)
+        if config.KEEPALIVE_INTERVAL > 0:
+            tasks.start_soon(keepalive_loop, session, config.KEEPALIVE_INTERVAL)
         try:
             yield
         finally:

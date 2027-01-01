@@ -14,6 +14,8 @@ from plugin_storage import Database
 
 from .probe import approved_targets, probe
 
+MAX_IDLE_WAIT = 300
+ERROR_WAIT = 5
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS targets (
@@ -72,6 +74,7 @@ class Service:
         self.pending = None
         self.worker = None
         self.error = ""
+        self._last_tick_wait = None
 
     def start(self):
         self.worker = threading.Thread(target=self.schedule, name="service-monitor", daemon=True)
@@ -140,20 +143,57 @@ class Service:
         finally:
             self.operation.release()
 
+    def _wait_for_rows(self, rows, now):
+        if self.stopping.is_set():
+            return 0
+        if self.maintenance.is_set():
+            return MAX_IDLE_WAIT
+        if self.pending is not None:
+            return 0
+        earliest = None
+        for url, config, next_at, binding in rows:
+            if url not in self.targets or self.bindings.get(url) != binding:
+                continue
+            if not json.loads(config).get("enabled"):
+                continue
+            earliest = next_at if earliest is None else min(earliest, next_at)
+        if earliest is None:
+            return MAX_IDLE_WAIT
+        return min(max(0, earliest - now), MAX_IDLE_WAIT)
+
+    def next_wait_seconds(self, now=None):
+        with self.operation:
+            if self.stopping.is_set():
+                return 0
+            if self.maintenance.is_set():
+                return MAX_IDLE_WAIT
+            if self.checking:
+                return ERROR_WAIT
+            if self.pending is not None:
+                return 0
+            with self.operation_db() as db:
+                rows = db.execute("SELECT url, config, next_at, binding FROM targets").fetchall()
+            current = int(time.time()) if now is None else int(now)
+            return self._wait_for_rows(rows, current)
+
     def tick(self):
         with self.operation:
-            if self.checking or self.stopping.is_set() or self.maintenance.is_set():
+            if self.stopping.is_set():
+                self._last_tick_wait = 0
+                return
+            if self.maintenance.is_set():
+                self._last_tick_wait = MAX_IDLE_WAIT
+                return
+            if self.checking:
+                self._last_tick_wait = ERROR_WAIT
                 return
             now = int(time.time())
             with self.operation_db() as db:
                 rows = db.execute("""SELECT url, config, next_at, state, binding, revision
                                      FROM targets ORDER BY next_at, url""").fetchall()
             manual, self.pending = self.pending, None
-            self.checking = True
-        try:
+            due = []
             for url, config, next_at, previous, binding, revision in rows:
-                if self.stopping.is_set():
-                    break
                 endpoint = self.targets.get(url)
                 if endpoint is None or self.bindings[url] != binding:
                     continue
@@ -163,6 +203,19 @@ class Service:
                         continue
                 elif not settings["enabled"] or next_at > now:
                     continue
+                due.append((url, config, previous, binding, revision, endpoint, settings))
+            if not due:
+                self.error = ""
+                self._last_tick_wait = self._wait_for_rows(
+                    [(url, config, next_at, binding) for url, config, next_at, _, binding, _ in rows],
+                    now,
+                )
+                return
+            self.checking = True
+        try:
+            for url, config, previous, binding, revision, endpoint, settings in due:
+                if self.stopping.is_set():
+                    break
                 result = self.check_endpoint(endpoint, settings["warning_days"])
                 with self.operation:
                     if self.stopping.is_set() or self.maintenance.is_set():
@@ -289,12 +342,18 @@ class Service:
 
     def schedule(self):
         while not self.stopping.is_set():
+            self.wake.clear()
+            self._last_tick_wait = None
             try:
                 self.tick()
+                wait = self._last_tick_wait if self._last_tick_wait is not None else self.next_wait_seconds()
             except Exception:
                 self.error = "Background check failed"
-            self.wake.wait(2)
-            self.wake.clear()
+                wait = ERROR_WAIT
+            if self.stopping.is_set():
+                break
+            if wait > 0:
+                self.wake.wait(wait)
 
     def quiesce(self):
         self.stopping.set()

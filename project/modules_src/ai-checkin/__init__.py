@@ -57,17 +57,31 @@ def create(context):
             status = item.get("journalStatus")
             due = item.get("nextRunAt")
             today_due = due and day_at(due / 1000) == day
-            state = ("disabled" if not item.get("autoEnabled") or not item.get("canClaim")
-                     or item.get("accountStatus") != "active" else
-                     "running" if bridge.lock.locked() else
-                     "retry" if status == "retryable" and today_due and not item.get("skippedToday") else
-                     "completed" if status in ("confirmed", "already") else
-                     "failed" if status in ("failed", "retryable", "pending") else
-                     "skipped" if item.get("skippedToday") else
-                     "waiting" if due else "unknown")
-            rows.append(dict(key=str(item.get("id", "")), title="AI 签到 · " + str(item.get("name") or item.get("provider") or "账号"),
-                             state=state, planned_at=due / 1000 if today_due else None,
-                             next_at=due / 1000 if due and state != "disabled" else None))
+            uncertain = False
+            if (not item.get("autoEnabled") or not item.get("canClaim")
+                    or item.get("accountStatus") != "active"):
+                state = "disabled"
+            elif bridge.lock.locked():
+                state = "running"
+            elif status == "retryable" and today_due and not item.get("skippedToday"):
+                state = "retry"
+            elif status in ("confirmed", "already"):
+                state = "completed"
+            elif status == "pending":
+                state, uncertain = "failed", True
+            elif status in ("failed", "retryable"):
+                state = "failed"
+            elif item.get("skippedToday"):
+                state = "skipped"
+            else:
+                state = "waiting" if due else "unknown"
+            row = dict(key=str(item.get("id", "")),
+                       title="AI 签到 · " + str(item.get("name") or item.get("provider") or "账号"),
+                       state=state, planned_at=due / 1000 if today_due else None,
+                       next_at=due / 1000 if due and state != "disabled" else None)
+            if uncertain:
+                row["uncertain"] = True
+            rows.append(row)
         return rows
 
     def daily_report(day):

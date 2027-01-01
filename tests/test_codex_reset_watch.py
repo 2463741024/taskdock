@@ -5,7 +5,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import httpx
 
@@ -14,7 +14,7 @@ from test_skland import load_plugin
 load_plugin("codex-reset-watch", "test_codex_reset_watch_plugin")
 from test_codex_reset_watch_plugin import client as api_client
 from test_codex_reset_watch_plugin.app import create_app
-from test_codex_reset_watch_plugin.service import Service, build_email
+from test_codex_reset_watch_plugin.service import ERROR_WAIT, MAX_IDLE_WAIT, Service, build_email
 
 QUIET_STATUS = {
     "data": {
@@ -463,6 +463,211 @@ class ServiceTests(unittest.TestCase):
             if file.is_file() and file.suffix in {".py", ".json", ".html", ".css", ".js"}:
                 text = file.read_text(encoding="utf-8")
                 self.assertNotIn(forbidden, text, f"Forbidden term found in {file}")
+
+    def test_next_wait_seconds_states_and_clamping(self):
+        now = 20_000
+        with tempfile.TemporaryDirectory() as temp:
+            service = make_service(temp)
+            self.assertEqual(service.next_wait_seconds(now=now), 0)
+
+            with service.db.connection() as db:
+                db.execute("UPDATE state SET next_at=? WHERE id=1", (now + 120,))
+            self.assertEqual(service.next_wait_seconds(now=now), 120)
+
+            with service.db.connection() as db:
+                db.execute("UPDATE state SET next_at=? WHERE id=1", (now + 600,))
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+
+            service.change("save", {"interval": 10, "enabled": False, "email": False})
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+
+            service.change("check", {})
+            self.assertEqual(service.next_wait_seconds(now=now), 0)
+
+            service.maintenance.set()
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+
+            service.stopping.set()
+            self.assertEqual(service.next_wait_seconds(now=now), 0)
+
+    def test_schedule_waits_by_deadline_without_extra_db_queries(self):
+        now = 30_000
+        # 1. Fetch success writes next_at=now+600 -> clamped to MAX_IDLE_WAIT with 2 DB ops (no extra query)
+        with tempfile.TemporaryDirectory() as temp:
+            service = make_service(temp)
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch("test_codex_reset_watch_plugin.service.time.time", return_value=now), \
+                    patch.object(service, "operation_db", wraps=service.operation_db) as op_db, \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(waits, [MAX_IDLE_WAIT])
+            self.assertEqual(op_db.call_count, 2)
+
+        # 2. Fetch failure writes retry_at=now+300 -> waits min(300, MAX_IDLE_WAIT) with 2 DB ops
+        with tempfile.TemporaryDirectory() as temp:
+            service = make_service(temp, fetcher=Mock(side_effect=httpx.ReadTimeout("timeout")))
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch("test_codex_reset_watch_plugin.service.time.time", return_value=now), \
+                    patch.object(service, "operation_db", wraps=service.operation_db) as op_db, \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(waits, [min(300, MAX_IDLE_WAIT)])
+            self.assertEqual(op_db.call_count, 2)
+
+        # 3. Idle not-due wait -> exact remaining seconds, 1 DB op only
+        with tempfile.TemporaryDirectory() as temp:
+            fetcher = Mock(return_value=api_client.parse_snapshot(QUIET_STATUS, RESETS_FIXTURE))
+            service = make_service(temp, fetcher=fetcher)
+            with service.db.connection() as db:
+                db.execute("UPDATE state SET next_at=? WHERE id=1", (now + 120,))
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch("test_codex_reset_watch_plugin.service.time.time", return_value=now), \
+                    patch.object(service, "operation_db", wraps=service.operation_db) as op_db, \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(waits, [120])
+            self.assertEqual(op_db.call_count, 1)
+            fetcher.assert_not_called()
+
+        # 4. Disabled idle wait -> MAX_IDLE_WAIT, 1 DB op only
+        with tempfile.TemporaryDirectory() as temp:
+            fetcher = Mock(return_value=api_client.parse_snapshot(QUIET_STATUS, RESETS_FIXTURE))
+            service = make_service(temp, fetcher=fetcher)
+            service.change("save", {"interval": 10, "enabled": False, "email": False})
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch("test_codex_reset_watch_plugin.service.time.time", return_value=now), \
+                    patch.object(service, "operation_db", wraps=service.operation_db) as op_db, \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(waits, [MAX_IDLE_WAIT])
+            self.assertEqual(op_db.call_count, 1)
+            fetcher.assert_not_called()
+
+    def test_schedule_wakes_immediately_and_preserves_concurrent_wake(self):
+        with tempfile.TemporaryDirectory() as temp:
+            calls = 0
+
+            def fake_fetcher():
+                nonlocal calls
+                idx = calls
+                calls += 1
+                if idx == 1:
+                    # Trigger a concurrent manual check while fetch #2 is running
+                    service.change("check", {})
+                return api_client.parse_snapshot(QUIET_STATUS, RESETS_FIXTURE)
+
+            service = make_service(temp, fetcher=fake_fetcher)
+            service.change("save", {"interval": 60, "enabled": False, "email": False})
+            wait_cond = threading.Condition()
+            waits = []
+            real_wait = service.wake.wait
+
+            def tracked_wait(timeout=None):
+                with wait_cond:
+                    waits.append(timeout)
+                    wait_cond.notify_all()
+                return real_wait(timeout)
+
+            def wait_for_sleep(count):
+                with wait_cond:
+                    self.assertTrue(wait_cond.wait_for(lambda: len(waits) >= count, timeout=2))
+
+            with patch.object(service.wake, "wait", side_effect=tracked_wait):
+                service.start()
+                try:
+                    # Wait until disabled worker enters MAX_IDLE_WAIT sleep
+                    wait_for_sleep(1)
+                    self.assertEqual(waits[-1], MAX_IDLE_WAIT)
+                    # 1. save(enabled=True) immediately wakes disabled worker
+                    service.change("save", {"interval": 60, "enabled": True, "email": False})
+                    wait_for_sleep(2)
+                    self.assertEqual(calls, 1)
+                    self.assertEqual(waits[-1], MAX_IDLE_WAIT)
+                    # 2. manual check wakes worker; concurrent check inside fetch #2 runs immediately as fetch #3
+                    service.change("check", {})
+                    wait_for_sleep(3)
+                    self.assertEqual(calls, 3)
+                    # 3. update_guard holds due check until exit, then wakes immediately
+                    with service.update_guard(5) as reason:
+                        self.assertEqual(reason, "")
+                        with service.db.connection() as db:
+                            db.execute("UPDATE state SET next_at=0 WHERE id=1")
+                        service.wake.set()
+                        wait_for_sleep(4)
+                        self.assertEqual(calls, 3)
+                    wait_for_sleep(5)
+                    self.assertEqual(calls, 4)
+                finally:
+                    service.stop()
+            self.assertFalse(service.worker.is_alive())
+
+        # Concurrent wake.set() during idle tick must not be cleared before wait()
+        with tempfile.TemporaryDirectory() as temp:
+            service = make_service(temp)
+            with service.db.connection() as db:
+                db.execute("UPDATE state SET next_at=? WHERE id=1", (4_000_000_000,))
+            ticks = 0
+            second_tick = threading.Event()
+            real_tick = service.tick
+
+            def tick_with_concurrent_wake():
+                nonlocal ticks
+                result = real_tick()
+                ticks += 1
+                if ticks == 1:
+                    service.wake.set()
+                else:
+                    second_tick.set()
+                    service.stopping.set()
+                return result
+
+            with patch.object(service, "tick", side_effect=tick_with_concurrent_wake):
+                service.start()
+                try:
+                    self.assertTrue(second_tick.wait(2))
+                finally:
+                    service.stop()
+            self.assertEqual(ticks, 2)
+
+    def test_schedule_backs_off_on_tick_exception(self):
+        with tempfile.TemporaryDirectory() as temp:
+            service = make_service(temp)
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch.object(service, "tick", side_effect=RuntimeError("boom")), \
+                    patch.object(service.wake, "wait", side_effect=fake_wait), \
+                    self.assertLogs(level="ERROR"):
+                service.schedule()
+            self.assertEqual(waits, [ERROR_WAIT])
 
 
 if __name__ == "__main__":
