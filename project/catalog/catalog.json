@@ -4145,6 +4145,47 @@
       "nav_rank": 120,
       "sha256": "904f07f8e7ae03387b59fe0f0570920ed04a7b6d6fb9198970dee9aa94e89628",
       "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 签到工具",
+      "version": "1.5.9",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "icon": "sparkles",
+      "nav_rank": 120,
+      "sha256": "3093243fd28f3b43be7e915a38b4830d98352313894f8a3a76fb6aac7cb5faab",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
+    },
+    {
+      "id": "skland-sign",
+      "title": "森空岛签到",
+      "version": "1.3.14",
+      "api": 1,
+      "requires": [
+        "skland-account"
+      ],
+      "requires_versions": {
+        "skland-account": {
+          "min": "1.0.3",
+          "max": "2.0.0"
+        }
+      },
+      "framework": {
+        "min": "2.8.1"
+      },
+      "navigation": {
+        "group": "skland",
+        "group_title": "森空岛"
+      },
+      "icon": "calendar-check",
+      "nav_rank": 110,
+      "sha256": "55af484cac603298059c6def80a814da15698a1d68f1d5d04209f7238c819121",
+      "description": "明日方舟与终末地手动、定时签到，独立保存奖励与结果，可选邮件通知。"
     }
   ]
 }

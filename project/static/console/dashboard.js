@@ -2,6 +2,18 @@ export function createDashboard({ $, node, state, notice, resilience }) {
   let lastTimelineSignature, lastSchedulerSignature;
   let schedulerHealth = {};
   const missedTasks = new Set();
+  function formatTimelineTime(timestamp) {
+    if (typeof timestamp !== "number" || !Number.isFinite(timestamp)) return "";
+    return new Date(timestamp * 1000).toLocaleString("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+  }
+
   function renderTimeline(data) {
     // The response timestamp changes on every poll, even when the schedule does not.
     const signature = JSON.stringify([data.overdue, data.items, data.errors]);
@@ -11,14 +23,32 @@ export function createDashboard({ $, node, state, notice, resilience }) {
     $("timeline-summary").textContent = data.overdue ? `${data.overdue} 项逾期` : "";
     for (const task of data.items) {
       const row = node("div", undefined, "timeline-row");
-      const stamp = task.planned_at ? new Date(task.planned_at * 1000).toLocaleString("zh-CN", {
-        timeZone: "Asia/Shanghai", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-      }) : "待排期";
-      row.append(node("time", stamp), node("span", task.title),
-        node("span", task.label, "timeline-state " + task.state));
+      const plannedStamp = formatTimelineTime(task.planned_at);
+      const nextStamp = formatTimelineTime(task.next_at);
+      const stamp = plannedStamp || (nextStamp ? `下次 ${nextStamp}` : "待排期");
+      const main = node("div", undefined, "timeline-main");
+      main.append(node("span", task.title, "timeline-title"));
+      const metaItems = [];
+      if (plannedStamp && nextStamp && task.next_at !== task.planned_at) {
+        metaItems.push(node("span", `下次 ${nextStamp}`, "timeline-next"));
+      }
+      const isUncertain = task.state === "uncertain" || task.uncertain === true;
+      if (isUncertain) {
+        metaItems.push(node("span", "结果待核实，不自动重试", "timeline-note"));
+      }
+      if (metaItems.length) {
+        const meta = node("div", undefined, "timeline-meta");
+        meta.append(...metaItems);
+        main.append(meta);
+      }
+      const visualState = isUncertain ? "uncertain" : task.state;
+      const label = isUncertain
+        ? (task.state === "uncertain" && task.label ? task.label : "待核实")
+        : task.label;
+      row.append(node("time", stamp), main, node("span", label, "timeline-state " + visualState));
       container.append(row);
       const key = task.key + ":" + task.planned_at;
-      if (task.state === "overdue" && !missedTasks.has(key)) {
+      if (visualState === "overdue" && !missedTasks.has(key)) {
         missedTasks.add(key);
         notice(task.title + " 已超过计划时间，请检查插件运行状态", true);
       }

@@ -428,7 +428,9 @@ class SignIn(unittest.TestCase):
                     self.assertFalse(status["busy"])
                     self.assertTrue(status["error"])
                     self.assertEqual(status["results"][0]["state"], "uncertain")
-                    self.assertEqual(service.timeline()[0]["state"], "failed")
+                    timeline_row = service.timeline()[0]
+                    self.assertEqual(timeline_row["state"], "failed")
+                    self.assertIs(timeline_row.get("uncertain"), True)
                     self.assertFalse(any(item["status"] == "执行中" for item in service.daily_report(day)["items"]))
                     mark.assert_not_called()
                     self.assertEqual(store.results()[0]["state"], "running")
@@ -475,6 +477,36 @@ class SignIn(unittest.TestCase):
             self.assertEqual(row["state"], "completed")
             self.assertEqual(row["planned_at"], service.daily_due(today, config))
             self.assertEqual(row["next_at"], service.daily_due(today + timedelta(days=1), config))
+
+    def test_timeline_separates_uncertain_from_failed_records(self):
+        from task_timeline import snapshot as timeline_snapshot
+
+        with tempfile.TemporaryDirectory() as temp:
+            service = Service(context(temp, accounts=self.accounts()))
+            config = dict(service.store.settings(), auto=True, arknights=True, endfield=True)
+            service.store.save_settings(config)
+            today = datetime.now(TZ).date().isoformat()
+            service.store.claim(today, "100001", ARK, 1, "主号")
+            service.store.finish((today, "100001", "arknights", ARK["uid"], ARK["server"]), "uncertain", "待核实")
+            service.store.run_state(today, "completed")
+            row, = service.timeline()
+            self.assertEqual(row["state"], "failed")
+            self.assertIs(row.get("uncertain"), True)
+            ctx = SimpleNamespace(optional_all=lambda prefix: {"schedule.timeline.skland.v1": service.timeline})
+            snap = timeline_snapshot(ctx)["items"][0]
+            self.assertEqual(snap["state"], "uncertain")
+            self.assertEqual(snap["label"], "待核实")
+            self.assertIs(snap.get("uncertain"), True)
+
+            # A confirmed failure takes precedence over uncertain rows.
+            service.store.claim(today, "100001", END, 2, "主号")
+            service.store.finish((today, "100001", "endfield", END["uid"], END["server"]), "failed", "失败")
+            row, = service.timeline()
+            self.assertEqual(row["state"], "failed")
+            self.assertNotIn("uncertain", row)
+            snap = timeline_snapshot(ctx)["items"][0]
+            self.assertEqual(snap["state"], "failed")
+            self.assertNotIn("uncertain", snap)
 
     def accounts(self):
         return [dict(id="100001", name="测试账号", note="主号", valid=True, roles=[ARK, END])]

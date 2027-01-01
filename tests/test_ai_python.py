@@ -81,6 +81,59 @@ class PythonAI(unittest.TestCase):
             self.assertEqual(len(report["items"]), 1)
             self.assertEqual(timeline(), before)
 
+    def test_timeline_separates_pending_uncertain_from_failed_and_confirmed(self):
+        from task_timeline import snapshot as timeline_snapshot
+
+        today_due = slot(self.day, "12:00")
+        tomorrow_due = slot("2026-12-07", "09:00")
+        self.service.call("auto", {"id": self.ident, "enabled": True})
+        with patch.object(plugin, "CreditService", return_value=self.service):
+            addon = plugin.create(SimpleNamespace(data=self.root))
+        self.addCleanup(addon.stop)
+        timeline = addon.capabilities["schedule.timeline.ai.v1"]
+
+        def day_at(seconds=None):
+            return plugin.platforms.day_at(self.now() if seconds is None else seconds)
+
+        def inspect(journal_status, due_ms):
+            with self.service.storage.connection() as db:
+                db.execute("UPDATE accounts SET next_run_at=? WHERE id=?", (due_ms, self.ident))
+                Journal(self.service.storage, self.ident, self.day, self.now).record(db, journal_status, None, "Fixture")
+            with patch.object(plugin, "day_at", day_at):
+                addon.exports["call"]("status")
+                raw = timeline()
+            ctx = SimpleNamespace(optional_all=lambda prefix: {"schedule.timeline.ai.v1": lambda: raw})
+            return raw[0], timeline_snapshot(ctx, now=self.now())["items"][0]
+
+        raw, snap = inspect("pending", tomorrow_due)
+        self.assertEqual(raw["state"], "failed")
+        self.assertIs(raw.get("uncertain"), True)
+        self.assertIsNone(raw["planned_at"])
+        self.assertEqual(raw["next_at"], tomorrow_due / 1000)
+        self.assertEqual(snap["state"], "uncertain")
+        self.assertEqual(snap["label"], "待核实")
+        self.assertIs(snap.get("uncertain"), True)
+
+        raw, snap = inspect("confirmed", tomorrow_due)
+        self.assertEqual(raw["state"], "completed")
+        self.assertNotIn("uncertain", raw)
+        self.assertEqual(snap["state"], "completed")
+
+        raw, snap = inspect("failed", tomorrow_due)
+        self.assertEqual(raw["state"], "failed")
+        self.assertNotIn("uncertain", raw)
+        self.assertEqual(snap["state"], "failed")
+
+        raw, snap = inspect("retryable", today_due)
+        self.assertEqual(raw["state"], "retry")
+        self.assertNotIn("uncertain", raw)
+        self.assertEqual(snap["state"], "retry")
+
+        raw, snap = inspect("retryable", tomorrow_due)
+        self.assertEqual(raw["state"], "failed")
+        self.assertNotIn("uncertain", raw)
+        self.assertEqual(snap["state"], "failed")
+
     def test_slow_network_call_leaves_status_readable(self):
         entered, release = threading.Event(), threading.Event()
         def claim(*_):

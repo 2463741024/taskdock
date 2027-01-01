@@ -953,6 +953,55 @@ test("timeline ignores sampling time and scheduler badges refresh on change or h
   assert.equal(host.children[0].dataset.schedulerState, "running");
 });
 
+test("timeline renders uncertain notice and distinguishes planned_at from next_at", () => {
+  const { $, renderTimeline } = consoleFixture();
+  const collectText = el => [el.textContent, ...(el.children || []).flatMap(collectText)].filter(Boolean).join(" ");
+  const todayTs = Date.UTC(2026, 11, 6, 1, 30) / 1000; // 2026-12-06 09:30 Asia/Shanghai
+  const nextTs = Date.UTC(2026, 11, 7, 1, 45) / 1000;  // 2026-12-07 09:45 Asia/Shanghai
+
+  renderTimeline({
+    at: todayTs,
+    overdue: 0,
+    errors: [],
+    items: [
+      { key: "ai:1", title: "AI 签到 · 主号", state: "completed", label: "已运行", planned_at: null, next_at: nextTs },
+      { key: "skland:1", title: "森空岛签到", state: "uncertain", label: "待核实", uncertain: true, planned_at: todayTs, next_at: nextTs },
+      { key: "ai:2", title: "AI 签到 · 兼容", state: "failed", label: "运行失败", uncertain: true, planned_at: null, next_at: nextTs },
+      { key: "same:1", title: "今日未跑", state: "waiting", label: "等待执行", planned_at: todayTs, next_at: todayTs },
+      { key: "none:1", title: "未排期任务", state: "unknown", label: "排期尚未就绪", planned_at: null, next_at: null },
+    ],
+  });
+
+  const rows = $("task-timeline").children;
+  assert.equal(rows.length, 5);
+
+  // planned_at=null, next_at=<ts>: primary time shows 下次 MM/DD HH:mm rather than 待排期
+  assert.equal(rows[0].children[0].textContent, "下次 12/07 09:45");
+  assert.doesNotMatch(collectText(rows[0]), /待排期/);
+  assert.equal(rows[0].children[2].className, "timeline-state completed");
+
+  // planned_at != next_at + uncertain: primary shows today, secondary shows next_at + uncertain hint
+  assert.equal(rows[1].children[0].textContent, "12/06 09:30");
+  assert.match(collectText(rows[1].children[1]), /下次 12\/07 09:45/);
+  assert.match(collectText(rows[1].children[1]), /结果待核实，不自动重试/);
+  assert.equal(rows[1].children[2].textContent, "待核实");
+  assert.equal(rows[1].children[2].className, "timeline-state uncertain");
+
+  // legacy/unnormalized uncertain flag also renders as uncertain
+  assert.equal(rows[2].children[0].textContent, "下次 12/07 09:45");
+  assert.match(collectText(rows[2].children[1]), /结果待核实，不自动重试/);
+  assert.equal(rows[2].children[2].textContent, "待核实");
+  assert.equal(rows[2].children[2].className, "timeline-state uncertain");
+
+  // planned_at === next_at: does not duplicate 下次 in secondary meta
+  assert.equal(rows[3].children[0].textContent, "12/06 09:30");
+  assert.doesNotMatch(collectText(rows[3].children[1]), /下次/);
+
+  // both null: keeps 待排期
+  assert.equal(rows[4].children[0].textContent, "待排期");
+  assert.doesNotMatch(collectText(rows[4].children[1]), /结果待核实/);
+});
+
 test("package input rejects empty or oversized files with the configured limit", async () => {
   const { $, notices } = consoleFixture();
   for (const size of [0, 43]) {

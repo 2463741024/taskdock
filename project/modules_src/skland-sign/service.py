@@ -355,9 +355,9 @@ class Service:
         upcoming, retry = self._next_run(moment, config, run_state)
         eligible = any(config.get(role["game"]) for account in
                        self.context.require("skland-account")["accounts"]() for role in account["roles"])
-        state = "waiting"
+        state, uncertain = "waiting", False
         if any(key[0] == day.isoformat() for key in self.pending_uncertain):
-            state = "failed"
+            state, uncertain = "failed", True
         elif not config["auto"] or not eligible:
             state = "disabled"
         elif not self.idle.is_set() or self.requested is not None:
@@ -367,11 +367,19 @@ class Service:
         elif run_state == "interrupted":
             state = "waiting"
         elif run_state == "completed" or records:
-            state = "failed" if any(row["state"] in ("failed", "uncertain") for row in records) else "completed"
+            if any(row["state"] == "failed" for row in records):
+                state = "failed"
+            elif any(row["state"] == "uncertain" for row in records):
+                state, uncertain = "failed", True
+            else:
+                state = "completed"
         due = self.daily_due(day, config)
-        return [dict(key=day.isoformat(), title="森空岛签到", state=state,
-                     planned_at=upcoming if retry else due,
-                     next_at=upcoming if state != "disabled" else None)]
+        row = dict(key=day.isoformat(), title="森空岛签到", state=state,
+                   planned_at=upcoming if retry else due,
+                   next_at=upcoming if state != "disabled" else None)
+        if uncertain:
+            row["uncertain"] = True
+        return [row]
 
     def schedule(self):
         # A new worker probes immediately; backoff never changes the persisted plan.
