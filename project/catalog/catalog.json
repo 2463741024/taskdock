@@ -4130,6 +4130,21 @@
       },
       "sha256": "5b6d9d7d094c7fcda844df9be7f06d79b8576e30afae71c9fe1cb62f66ef4eae",
       "description": "按需启动本地极验识别器，为米游社签到自动处理验证码，并提供超时、熔断和脱敏统计。"
+    },
+    {
+      "id": "ai-checkin",
+      "title": "AI 签到工具",
+      "version": "1.5.8",
+      "api": 1,
+      "requires": [],
+      "framework": {
+        "min": "2.6.1"
+      },
+      "schedule": "autonomous-v1",
+      "icon": "sparkles",
+      "nav_rank": 120,
+      "sha256": "904f07f8e7ae03387b59fe0f0570920ed04a7b6d6fb9198970dee9aa94e89628",
+      "description": "查询已接入 AI 工具的账号额度，并为支持签到的平台安排定时签到。"
     }
   ]
 }

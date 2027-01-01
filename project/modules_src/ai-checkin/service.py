@@ -99,10 +99,12 @@ class CreditService:
         self.http = PlatformHTTP(transport, self.stopping)
         self.adapters = providers(self.http) if adapters is None else adapters
         self.flows = {}
+        self.quota_backoff = {}
         self.lock = Lock()
 
     def close(self):
         self.flows.clear()
+        self.quota_backoff.clear()
 
     def meta(self, provider, variant):
         adapter = self.adapters.get(provider)
@@ -154,7 +156,8 @@ class CreditService:
                        (final["provider"], final["variant"], final["uid"], final.get("name"),
                         self.storage.seal(final), final.get("expiresAt"), stamp, stamp)).fetchone()
             self.audit(db, "web", "account.import", row["id"], {"provider": row["provider"]})
-            return self.view(row)
+        self.quota_backoff.pop(row["id"], None)
+        return self.view(row)
 
     def quota(self, ident, actor="web"):
         row = self.get_account(ident)
@@ -166,6 +169,7 @@ class CreditService:
                        (ident, stamp, day_at(self.now()), payload))
             db.execute("UPDATE accounts SET last_quota_json=?, updated_at=? WHERE id=?", (payload, stamp, ident))
             self.audit(db, actor, "quota.refresh", ident, {"remaining": quota["remaining"]})
+        self.quota_backoff.pop(row["id"], None)
         return quota
 
     def check(self, ident, actor="web", expected_day=None):
@@ -342,6 +346,7 @@ class CreditService:
             if command == "remove":
                 db.execute("DELETE FROM accounts WHERE id=?", (ident,))
                 self.audit(db, "web", "account.remove", ident, {})
+                self.quota_backoff.pop(row["id"], None)
                 return None
             if command == "resume":
                 self.require(row["provider"], row["variant"])
@@ -349,6 +354,7 @@ class CreditService:
                            (stamp, ident))
                 db.execute("""UPDATE checkin_journal SET status='idle', updated_at=?
                               WHERE account_id=? AND day=? AND status='failed'""", (stamp, ident, day_at(self.now())))
+                self.quota_backoff.pop(row["id"], None)
             if command == "auto":
                 enabled = args["enabled"] is True
                 if enabled and not self.require(row["provider"], row["variant"])[1]["canClaim"]:

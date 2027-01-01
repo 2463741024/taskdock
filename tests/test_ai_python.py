@@ -138,3 +138,100 @@ class PythonAI(unittest.TestCase):
         with self.assertRaisesRegex(PlatformError, "重定向"):
             http.get_json("https://agent.minimax.cn/")
         self.assertEqual(response.call_count, 2)
+
+    def test_quota_backoff_exponential_cap_and_account_isolation(self):
+        clock = [slot(self.day, "11:00") / 1000]
+        self.now.side_effect = lambda: clock[0]
+        self.adapter.verify.side_effect = lambda cred: {"uid": cred["uid"]}
+        ident2 = self.service.call("import", dict(provider="fixture", variant="default",
+                                                  fields={"uid": "fixture-2", "token": "synthetic-2"}))["id"]
+        self.service.call("settings", {"refreshMinutes": 5})
+
+        calls = []
+
+        def fake_quota(cred):
+            calls.append(cred["uid"])
+            if cred["uid"] == "fixture":
+                raise PlatformError("NETWORK", "offline")
+            return {"remaining": 9}
+
+        self.adapter.quota.side_effect = fake_quota
+
+        self.service.call("tick")
+        self.assertEqual(calls, ["fixture", "fixture-2"])
+        self.assertEqual(self.service.quota_backoff[self.ident], {"failures": 1, "until": clock[0] + 60})
+        self.assertNotIn(ident2, self.service.quota_backoff)
+
+        # 30 seconds later: failed account is skipped while still inside backoff window
+        clock[0] += 30
+        self.service.call("tick")
+        self.assertEqual(calls, ["fixture", "fixture-2"])
+
+        # Consecutive failures grow exponentially and cap at max(refreshMinutes*60, 300) = 300s
+        expected_delays = [120, 240, 300, 300]
+        for idx, delay in enumerate(expected_delays, start=2):
+            clock[0] = self.service.quota_backoff[self.ident]["until"]
+            self.service.call("tick")
+            self.assertEqual(self.service.quota_backoff[self.ident], {"failures": idx, "until": clock[0] + delay})
+        self.assertEqual(calls.count("fixture"), 5)
+        # Healthy account keeps refreshing on its own 5-minute schedule
+        self.assertGreaterEqual(calls.count("fixture-2"), 3)
+
+        # With default 60-minute refreshMinutes, backoff caps at 3600s
+        self.service.quota_backoff[self.ident] = {"failures": 6, "until": clock[0]}
+        account_tick(self.service, self.service.get_account(self.ident), self.day, DEFAULT_SETTINGS)
+        self.assertEqual(self.service.quota_backoff[self.ident], {"failures": 7, "until": clock[0] + 3600})
+
+    def test_quota_backoff_allows_checkin_and_manual_refresh_resets(self):
+        t0 = slot(self.day, "11:00") / 1000
+        clock = [t0]
+        self.now.side_effect = lambda: clock[0]
+        self.service.call("auto", {"id": self.ident, "enabled": True})
+        with self.service.storage.connection() as db:
+            db.execute("UPDATE accounts SET next_run_at=? WHERE id=?", (int((t0 + 30) * 1000), self.ident))
+        self.adapter.quota.side_effect = PlatformError("RATE_LIMITED", "429")
+
+        self.service.call("tick")
+        self.assertEqual(self.adapter.quota.call_count, 1)
+        self.assertEqual(self.service.quota_backoff[self.ident], {"failures": 1, "until": t0 + 60})
+        self.adapter.claim.assert_not_called()
+
+        # Inside backoff window: quota is skipped, but scheduled checkin still runs
+        clock[0] = t0 + 30
+        self.service.call("tick")
+        self.assertEqual(self.adapter.quota.call_count, 1)
+        self.adapter.claim.assert_called_once()
+        self.assertEqual(self.service.call("daily", {"day": self.day})["totals"]["success"], 1)
+
+        # Manual refresh bypasses backoff and clears backoff state on success
+        self.adapter.quota.side_effect = None
+        self.adapter.quota.return_value = {"remaining": 7}
+        self.assertEqual(self.service.call("quota", {"id": self.ident}), {"remaining": 7})
+        self.assertEqual(self.adapter.quota.call_count, 2)
+        self.assertNotIn(self.ident, self.service.quota_backoff)
+
+    def test_quota_backoff_cleared_on_resume_import_remove_and_close(self):
+        self.adapter.quota.side_effect = PlatformError("NETWORK", "offline")
+
+        def trigger_backoff(ident):
+            account_tick(self.service, self.service.get_account(ident), self.day, DEFAULT_SETTINGS)
+            self.assertIn(ident, self.service.quota_backoff)
+
+        trigger_backoff(self.ident)
+        self.service.call("resume", {"id": self.ident})
+        self.assertNotIn(self.ident, self.service.quota_backoff)
+
+        trigger_backoff(self.ident)
+        self.service.call("import", dict(provider="fixture", variant="default",
+                                         fields={"uid": "fixture", "token": "synthetic-refreshed"}))
+        self.assertNotIn(self.ident, self.service.quota_backoff)
+
+        trigger_backoff(self.ident)
+        self.service.call("remove", {"id": self.ident})
+        self.assertNotIn(self.ident, self.service.quota_backoff)
+
+        reimported = self.service.call("import", dict(provider="fixture", variant="default",
+                                                      fields={"uid": "fixture", "token": "synthetic-3"}))["id"]
+        trigger_backoff(reimported)
+        self.service.close()
+        self.assertEqual(self.service.quota_backoff, {})
