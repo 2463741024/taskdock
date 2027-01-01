@@ -7,8 +7,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from flask import Request
-from module_runtime import FRAMEWORK_VERSION
-from status_mcp import MAX_BODY, PROTOCOL_VERSIONS, TOOL_NAME, create_mcp_app
+from module_runtime import FRAMEWORK_VERSION, Hub
+from status_mcp import MAX_BODY, PROTOCOL_VERSIONS, TOOL_NAME, create_mcp_app, read_status
 from test_runtime import create_app, release
 from test_skland import load_plugin
 
@@ -129,6 +129,75 @@ def create(context):
                 self.assertIn("1.4.7", credit.json["error"])
             with store.connection() as db:
                 self.assertEqual(db.execute("SELECT * FROM activity ORDER BY id").fetchall(), activity)
+
+    def test_scheduler_degradation_and_recovery(self):
+        record = self.hub._scheduler_register("sample", self.hub.active["sample"])
+        self.hub._scheduler_observe("sample", record, "error", duration_ms=12, error_type="TimeoutError")
+        status = read_status(self.hub)
+        self.assertEqual(status["schedulers"]["sample"], record)
+        self.assertEqual(record["last_error_type"], "TimeoutError")
+        self.assertEqual(record["scheduler_state"], "degraded")
+        self.assertTrue(status["health"]["degraded"])
+        self.assertEqual(status["health"]["degraded_schedulers"], 1)
+        self.assertEqual(status["health"]["max_consecutive_errors"], 1)
+
+        self.hub._scheduler_observe("sample", record, "ok")
+        health = read_status(self.hub)["health"]
+        self.assertFalse(health["degraded"])
+        self.assertEqual(health["degraded_schedulers"], 0)
+        self.assertEqual(health["max_consecutive_errors"], 0)
+
+    def test_scheduler_limit_does_not_hide_health_or_expose_extra_fields(self):
+        record = self.hub._scheduler_register("sample", self.hub.active["sample"])
+        records = {f"task-{i:03}": dict(record, detail="private") for i in reversed(range(101))}
+        records["task-100"].update(scheduler_state="degraded", consecutive_errors=7)
+        with patch.object(self.hub, "scheduler_health", return_value=records):
+            status = read_status(self.hub)
+        self.assertEqual(list(status["schedulers"]), sorted(records)[:100])
+        self.assertNotIn("private", json.dumps(status))
+        self.assertEqual(status["health"]["degraded_schedulers"], 1)
+        self.assertEqual(status["health"]["max_consecutive_errors"], 7)
+
+    def test_dynamic_timeline_counts_overdue_without_disclosing_items(self):
+        due = time.time() - 3600
+        row = dict(key="private:key", title="private title", state="waiting", planned_at=due)
+        capabilities = {
+            "schedule.timeline.custom.v1": lambda: [row, dict(row, key="private-2", next_at=due + 7200)],
+            "schedule.timeline.ai.checkin.v2": lambda: [row],
+            "schedule.timeline.custom.v2": lambda: [],
+        }
+        with patch.dict(self.hub.active["sample"].capabilities, capabilities):
+            result = self.rpc("tools/call", {"name": TOOL_NAME}).json["result"]
+        self.assertNotIn("private", json.dumps(result))
+        status = result["structuredContent"]
+        self.assertTrue(status["health"]["degraded"])
+        self.assertEqual(status["health"]["overdue_tasks"], 3)
+        schedules = status["schedules"]
+        self.assertEqual(schedules["custom"], {"states": {"overdue": 2}, "available": True,
+                                                "next_at": due + 7200})
+        self.assertFalse(schedules["custom-2"]["available"])
+        self.assertEqual(schedules["ai-checkin"]["states"], {"completed": 1})
+        self.assertEqual(schedules["ai-checkin-2"]["states"], {"overdue": 1})
+
+    def test_only_enabled_degraded_sources_count_as_paused(self):
+        for enabled in (True, False):
+            source = self.hub.manager.save_source(dict(name="private source", enabled=enabled,
+                                                       repository="private/repo", branch="private-branch"))
+            self.hub.catalog_errors[source["id"]] = "private failure"
+        result = self.rpc("tools/call", {"name": TOOL_NAME}).json["result"]
+        self.assertNotIn("private", json.dumps(result))
+        health = result["structuredContent"]["health"]
+        self.assertTrue(health["degraded"])
+        self.assertEqual(health["paused_sources"], 1)
+
+    def test_bare_hub_has_no_paused_sources(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        hub = Hub(root / "data", root)
+        self.addCleanup(hub.close)
+        status = read_status(hub)
+        self.assertEqual(status["health"]["paused_sources"], 0)
+        self.assertEqual(status["health"]["max_consecutive_errors"], 0)
+        self.assertEqual(set(status["schedules"]), {"miyoushe", "ai-checkin", "skland"})
 
     def test_status_omits_private_fields_and_does_not_update_runs(self):
         initial_runs = self.hub.last_runs()
