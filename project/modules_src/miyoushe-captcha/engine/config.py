@@ -41,8 +41,8 @@ HTTP_TIMEOUT = float(os.getenv("HTTP_TIMEOUT", "70"))
 CONNECT_TIMEOUT = float(os.getenv("CONNECT_TIMEOUT", "10"))
 HTTP2 = flag("HTTP2", False)
 KEEPALIVE_EXPIRY = float(os.getenv("KEEPALIVE_EXPIRY", "300"))
-PREWARM = flag("PREWARM", True)
-KEEPALIVE_INTERVAL = float(os.getenv("KEEPALIVE_INTERVAL", "60"))
+PREWARM = flag("PREWARM", False)
+KEEPALIVE_INTERVAL = float(os.getenv("KEEPALIVE_INTERVAL", "0"))
 USER_AGENT = os.getenv(
     "USER_AGENT",
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
