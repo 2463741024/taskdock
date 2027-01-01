@@ -2,6 +2,14 @@
 
 FRAMEWORK_RELEASES = [
     {
+        "version": "2.8.10",
+        "changes": [
+            "补齐只读 MCP 调度健康巡检摘要（`status_mcp.py`），并将监控线程改为按到期限幅唤醒，降低空闲 CPU 唤醒开销。",
+            "时间线分离待核实语义并清晰化下次计划展示；静态资源版本参数随框架递增至 `?v=2.8.10`。",
+            "同步更新 5 个维护插件：`ai-checkin 1.5.9`、`skland-sign 1.3.14`、`codex-reset-watch 1.0.3`、`miyoushe-captcha 1.1.9`（真按需拉起与空闲自动休眠）、`service-monitor 1.0.10`；其余 13 个维护插件版本不变，部署包不含 ONNX 权重。",
+        ],
+    },
+    {
         "version": "2.8.9",
         "changes": [
             "控制台前端按域拆分为 `console/{dashboard,installations,metadata,navigation,plugins,settings}.js` 模块，精简 `app.js` 体积并保持单页无构建运行。",

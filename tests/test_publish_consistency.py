@@ -176,7 +176,7 @@ class PublishConsistency(unittest.TestCase):
         modules = {row["id"]: row for row in rows}
         self.assertFalse(check_publish_repo.RETIRED_MODULES.intersection(modules))
         captcha = modules["miyoushe-captcha"]
-        self.assertEqual(captcha["version"], "1.1.8")
+        self.assertEqual(captcha["version"], "1.1.9")
         with zipfile.ZipFile(io.BytesIO(files["catalog/" + check_publish_repo.package_path(captcha)])) as package:
             self.assertIn("module.json", package.namelist())
             self.assertFalse(any(name.lower().endswith(".onnx") for name in package.namelist()))
@@ -204,7 +204,7 @@ class PublishConsistency(unittest.TestCase):
     def test_current_publish_repository_is_consistent(self):
         result = check_publish_repo.check(WORKSPACE / "project",
                                           WORKSPACE / "artifacts" / "publish-repo")
-        self.assertEqual(result["framework"], "2.8.9")
+        self.assertEqual(result["framework"], "2.8.10")
         self.assertEqual(result["packages"], 18)
 
 
