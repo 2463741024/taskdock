@@ -17,7 +17,7 @@ from test_skland import load_plugin
 load_plugin("service-monitor", "test_service_monitor_plugin")
 from test_service_monitor_plugin import probe as network
 from test_service_monitor_plugin.app import create_app
-from test_service_monitor_plugin.service import Service
+from test_service_monitor_plugin.service import ERROR_WAIT, MAX_IDLE_WAIT, Service
 
 
 URL = "https://nas.example.test:8443/health"
@@ -589,3 +589,204 @@ class ServiceMonitorTests(unittest.TestCase):
     def test_web_factory_requires_local_token_and_checks_fixture(self):
         with tempfile.TemporaryDirectory() as directory:
             check_web(directory)
+
+    def test_next_wait_seconds_bounds_multi_target_and_filters_unapproved(self):
+        url_b = "https://nas-b.example.test:8443/health"
+        url_c = "https://nas-c.example.test:8443/health"
+        now = 10_000
+        with tempfile.TemporaryDirectory() as directory:
+            seed = make_service(
+                directory,
+                allowlist=json.dumps({URL: ADDRESS, url_b: "192.168.1.11", url_c: "192.168.1.12"}),
+            )
+            self.assertEqual(seed.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+            seed.change("save", settings(url=URL, enabled=False))
+            seed.change("save", settings(url=url_c, enabled=True))
+            self.assertEqual(seed.next_wait_seconds(now=now), 0)
+
+            service = make_service(
+                directory,
+                allowlist=json.dumps({URL: ADDRESS, url_b: "192.168.1.11"}),
+            )
+            # url_c is no longer approved and URL is disabled -> MAX_IDLE_WAIT
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+
+            service.change("save", settings(url=URL, enabled=True))
+            service.change("save", settings(url=url_b, enabled=True))
+            with service.db.connection() as db:
+                db.execute("UPDATE targets SET next_at=? WHERE url=?", (now + 600, URL))
+                db.execute("UPDATE targets SET next_at=? WHERE url=?", (now + 90, url_b))
+            self.assertEqual(service.next_wait_seconds(now=now), 90)
+
+            # Binding mismatch on url_b must be ignored, falling back to clamped URL (600 -> MAX_IDLE_WAIT)
+            with service.db.connection() as db:
+                db.execute("UPDATE targets SET binding='stale' WHERE url=?", (url_b,))
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+
+            # Pending manual check returns 0; maintenance overrides to MAX_IDLE_WAIT; stopping overrides to 0
+            service.change("check", {"url": URL})
+            self.assertEqual(service.next_wait_seconds(now=now), 0)
+            service.maintenance.set()
+            self.assertEqual(service.next_wait_seconds(now=now), MAX_IDLE_WAIT)
+            service.stopping.set()
+            self.assertEqual(service.next_wait_seconds(now=now), 0)
+
+    def test_schedule_sleeps_by_clamped_deadline_without_extra_db_queries(self):
+        now = 20_000
+        for delta, expected in [(600, MAX_IDLE_WAIT), (120, 120)]:
+            with self.subTest(delta=delta), tempfile.TemporaryDirectory() as directory:
+                check = Mock(return_value=("healthy", 200, None))
+                service = make_service(directory, check)
+                service.change("save", settings(enabled=True))
+                with service.db.connection() as db:
+                    db.execute("UPDATE targets SET next_at=? WHERE url=?", (now + delta, URL))
+                waits = []
+
+                def fake_wait(timeout=None):
+                    waits.append(timeout)
+                    service.stopping.set()
+                    return True
+
+                with patch("test_service_monitor_plugin.service.time.time", return_value=now), \
+                        patch.object(service, "operation_db", wraps=service.operation_db) as op_db, \
+                        patch.object(service.wake, "wait", side_effect=fake_wait):
+                    service.schedule()
+                self.assertEqual(waits, [expected])
+                self.assertEqual(op_db.call_count, 1)
+                check.assert_not_called()
+
+    def test_manual_check_does_not_delay_other_due_target(self):
+        url_b = "https://nas-b.example.test:8443/health"
+        now = 30_000
+        checked = []
+
+        def fake_probe(endpoint, _warning_days):
+            checked.append(endpoint.host)
+            return ("healthy", 200, None)
+
+        with tempfile.TemporaryDirectory() as directory:
+            service = make_service(
+                directory,
+                check=fake_probe,
+                allowlist=json.dumps({URL: ADDRESS, url_b: "192.168.1.11"}),
+            )
+            service.change("save", settings(url=URL, enabled=True, interval=60))
+            service.change("save", settings(url=url_b, enabled=True, interval=60))
+            with service.db.connection() as db:
+                db.execute("UPDATE targets SET next_at=? WHERE url=?", (now + 600, URL))
+                db.execute("UPDATE targets SET next_at=? WHERE url=?", (now - 10, url_b))
+            service.change("check", {"url": URL})
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch("test_service_monitor_plugin.service.time.time", return_value=now), \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(checked, ["nas.example.test", "nas-b.example.test"])
+            self.assertEqual(waits, [MAX_IDLE_WAIT])
+
+    def test_schedule_wakes_immediately_and_preserves_concurrent_wake(self):
+        with tempfile.TemporaryDirectory() as directory:
+            probed = []
+            service = make_service(
+                directory,
+                check=lambda ep, _days: (probed.append(ep.host) or ("healthy", 200, None)),
+            )
+            wait_cond = threading.Condition()
+            waits = []
+            real_wait = service.wake.wait
+
+            def tracked_wait(timeout=None):
+                with wait_cond:
+                    waits.append(timeout)
+                    wait_cond.notify_all()
+                return real_wait(timeout)
+
+            def wait_for_sleep(count):
+                with wait_cond:
+                    self.assertTrue(wait_cond.wait_for(lambda: len(waits) >= count, timeout=2))
+
+            with patch.object(service.wake, "wait", side_effect=tracked_wait):
+                service.start()
+                try:
+                    # Wait until idle worker enters MAX_IDLE_WAIT sleep
+                    wait_for_sleep(1)
+                    self.assertEqual(waits[-1], MAX_IDLE_WAIT)
+                    # 1. save wakes an idle worker immediately
+                    service.change("save", settings(enabled=True, interval=60))
+                    wait_for_sleep(2)
+                    self.assertEqual(len(probed), 1)
+                    self.assertEqual(waits[-1], MAX_IDLE_WAIT)
+                    # 2. manual check wakes immediately even when next_at is 60m away
+                    service.change("check", {"url": URL})
+                    wait_for_sleep(3)
+                    self.assertEqual(len(probed), 2)
+                    # 3. remove wakes worker and clears target
+                    service.change("remove", {"url": URL})
+                    wait_for_sleep(4)
+                    self.assertEqual(service.status()["monitors"], [])
+                    # 4. update_guard holds due target until release, then wakes immediately
+                    with service.update_guard(5) as reason:
+                        self.assertEqual(reason, "")
+                        with service.db.connection() as db:
+                            cfg = {k: v for k, v in settings(enabled=True, interval=60).items() if k != "url"}
+                            db.execute(
+                                "INSERT INTO targets(url, config, next_at, binding, revision) VALUES (?, ?, 0, ?, 'r1')",
+                                (URL, json.dumps(cfg), service.bindings[URL]),
+                            )
+                        service.wake.set()
+                        wait_for_sleep(5)
+                        self.assertEqual(len(probed), 2)
+                    wait_for_sleep(6)
+                    self.assertEqual(len(probed), 3)
+                finally:
+                    service.stop()
+            self.assertFalse(service.worker.is_alive())
+
+        # Concurrent wake.set() arriving during tick() must not be swallowed by wake.clear()
+        with tempfile.TemporaryDirectory() as directory:
+            service = make_service(directory, check=Mock(return_value=("healthy", 200, None)))
+            service.change("save", settings(enabled=True, interval=60))
+            with service.db.connection() as db:
+                db.execute("UPDATE targets SET next_at=? WHERE url=?", (4_000_000_000, URL))
+            ticks = 0
+            second_tick = threading.Event()
+            real_tick = service.tick
+
+            def tick_with_concurrent_wake():
+                nonlocal ticks
+                real_tick()
+                ticks += 1
+                if ticks == 1:
+                    service.wake.set()
+                else:
+                    second_tick.set()
+                    service.stopping.set()
+
+            with patch.object(service, "tick", side_effect=tick_with_concurrent_wake):
+                service.start()
+                try:
+                    self.assertTrue(second_tick.wait(2))
+                finally:
+                    service.stop()
+            self.assertEqual(ticks, 2)
+
+    def test_schedule_backs_off_on_tick_exception(self):
+        with tempfile.TemporaryDirectory() as directory:
+            service = make_service(directory)
+            waits = []
+
+            def fake_wait(timeout=None):
+                waits.append(timeout)
+                service.stopping.set()
+                return True
+
+            with patch.object(service, "tick", side_effect=RuntimeError("boom")), \
+                    patch.object(service.wake, "wait", side_effect=fake_wait):
+                service.schedule()
+            self.assertEqual(waits, [ERROR_WAIT])
+            self.assertEqual(service.error, "Background check failed")

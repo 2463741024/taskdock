@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS notifications (
 DEFAULT_SETTINGS = {"interval": 10, "enabled": True, "email": True}
 MIN_INTERVAL = 5
 MAX_INTERVAL = 1440
+MAX_IDLE_WAIT = 300
+ERROR_WAIT = 5
 
 
 @dataclass
@@ -102,6 +104,7 @@ class Service:
         self.wake = threading.Event()
         self.maintenance = threading.Event()
         self.worker = None
+        self._last_tick_wait = None
 
     def start(self):
         self.worker = threading.Thread(target=self.schedule, name="codex-reset-watch", daemon=True)
@@ -199,9 +202,44 @@ class Service:
         finally:
             self.operation.release()
 
+    def _wait_for_state(self, enabled, next_at, now):
+        if self.stopping.is_set():
+            return 0
+        if self.maintenance.is_set():
+            return MAX_IDLE_WAIT
+        if self.pending:
+            return 0
+        if not enabled:
+            return MAX_IDLE_WAIT
+        return min(max(0, next_at - now), MAX_IDLE_WAIT)
+
+    def next_wait_seconds(self, now=None):
+        with self.operation:
+            if self.stopping.is_set():
+                return 0
+            if self.maintenance.is_set():
+                return MAX_IDLE_WAIT
+            if self.checking:
+                return ERROR_WAIT
+            if self.pending:
+                return 0
+            with self.operation_db() as db:
+                enabled, next_at = db.execute(
+                    "SELECT s.enabled, st.next_at FROM settings s JOIN state st ON st.id=s.id WHERE s.id=1"
+                ).fetchone()
+            current = int(time.time()) if now is None else int(now)
+            return self._wait_for_state(bool(enabled), next_at, current)
+
     def tick(self):
         with self.operation:
-            if self.checking or self.stopping.is_set() or self.maintenance.is_set():
+            if self.stopping.is_set():
+                self._last_tick_wait = 0
+                return False
+            if self.maintenance.is_set():
+                self._last_tick_wait = MAX_IDLE_WAIT
+                return False
+            if self.checking:
+                self._last_tick_wait = ERROR_WAIT
                 return False
             now = int(time.time())
             with self.operation_db() as db:
@@ -213,6 +251,7 @@ class Service:
             if manual:
                 self.pending = False
             elif not enabled or next_at > now:
+                self._last_tick_wait = self._wait_for_state(bool(enabled), next_at, now)
                 return False
             self.checking = True
 
@@ -230,7 +269,11 @@ class Service:
         job = None
         with self.operation:
             try:
-                if self.stopping.is_set() or self.maintenance.is_set():
+                if self.stopping.is_set():
+                    self._last_tick_wait = 0
+                    return False
+                if self.maintenance.is_set():
+                    self._last_tick_wait = MAX_IDLE_WAIT
                     return False
                 with self.operation_db() as db:
                     cur_interval, cur_enabled, cur_email, cur_revision = db.execute(
@@ -241,16 +284,17 @@ class Service:
                     ).fetchone()
                     next_check = checked_at + cur_interval * 60
                     if error_text:
-                        retry_at = checked_at + min(cur_interval, MIN_INTERVAL) * 60
+                        next_at = checked_at + min(cur_interval, MIN_INTERVAL) * 60
                         db.execute(
                             "UPDATE state SET last_checked_at=?, next_at=?, last_error=? WHERE id=1",
-                            (checked_at, retry_at, error_text),
+                            (checked_at, next_at, error_text),
                         )
                     else:
+                        next_at = next_check
                         db.execute(
                             """UPDATE state SET snapshot_json=?, last_checked_at=?, next_at=?, last_error=''
                                WHERE id=1""",
-                            (json.dumps(snapshot, ensure_ascii=False), checked_at, next_check),
+                            (json.dumps(snapshot, ensure_ascii=False), checked_at, next_at),
                         )
                         upcoming = snapshot.get("upcoming")
                         should_notify = (
@@ -282,6 +326,7 @@ class Service:
                                         subject, body = build_email(upcoming, snapshot)
                                         job = MailJob(notification_id, dedup_key, subject, body)
                                         self.context.hub._codex_reset_watch_job = job
+                    self._last_tick_wait = self._wait_for_state(bool(cur_enabled), next_at, checked_at)
             finally:
                 self.checking = False
 
@@ -377,12 +422,18 @@ class Service:
 
     def schedule(self):
         while not self.stopping.is_set():
+            self.wake.clear()
+            self._last_tick_wait = None
             try:
                 self.tick()
+                wait = self._last_tick_wait if self._last_tick_wait is not None else self.next_wait_seconds()
             except Exception:
                 logging.exception("Codex reset watch background tick failed")
-            self.wake.wait(2)
-            self.wake.clear()
+                wait = ERROR_WAIT
+            if self.stopping.is_set():
+                break
+            if wait > 0:
+                self.wake.wait(wait)
 
     def quiesce(self):
         self.stopping.set()
